@@ -17,8 +17,8 @@ success it did not achieve. The incident is not the deliverable: one abstract an
 class of change to the process are.
 
 One `skills/` tree at the repo root is the only copy of the content. Four manifests point at it, so the same
-eleven skills install into five hosts — Hermes Agent, Grok Bot, Muse, Claude Code and Codex — and every host
-namespaces them as `pdd:<skill>`.
+eleven skills install into Hermes Agent, Muse, Claude Code and Codex — and into Grok Build, xAI's CLI — with
+every host namespacing them as `pdd:<skill>`.
 
 ## Install
 
@@ -45,29 +45,7 @@ skill_view("pdd:plan")
 skill_view("pdd:decompose", "references/task-verification.md")
 ```
 
-### 2. Grok Bot
-
-Grok Bot has no plugin surface of its own. xAI's documentation is explicit — *"Grok Bot follows your team's
-existing Cursor plugin and MCP policy. There are no separate Grok Bot plugin controls."* — so the package
-reaches a Bot through Cursor, by one of three routes:
-
-| Route | What to do | Reaches the Bot? |
-| --- | --- | --- |
-| **Team marketplace** | Cursor Dashboard → **Plugins & MCPs** → **Add Marketplace** → **Import from Repo** → this repository; set the plugin's installation mode (**Default Off**, **Default On** or **Required**) | Yes — the Bot inherits the team's Cursor policy, including skills |
-| **Local development** | Copy `plugins/pdd` (copy, not symlink) into `~/.cursor/plugins/local/pdd`, enable *Include third-party Plugins, Skills, and other configs*, then **Developer: Reload Window** | No — local plugin folders load in the Cursor IDE, not in the Bot |
-| **Public listing** | Submit the repository at cursor.com/marketplace/publish | Yes, once listed — **not submitted yet** |
-
-The package needs no Cursor-specific manifest: Cursor detects the root `plugin.json` of the Agent Plugins
-format, which is the same file Codex reads. If you also run **Grok Build**, xAI's CLI, it loads the same
-repository directly and is Claude-compatible with zero configuration:
-
-```bash
-grok plugin marketplace add Uniterra-Solutions/pdd-software-development
-grok plugin install pdd --trust
-grok plugin validate plugins/pdd          # optional check before installing
-```
-
-### 3. Muse
+### 2. Muse
 
 ```bash
 muse plugins marketplace add pdd Uniterra-Solutions/pdd-software-development
@@ -93,7 +71,7 @@ Muse also reads skills that no plugin installed, in this precedence order: `~/.a
 Codex therefore reaches Muse with no extra step; `muse skills import --from claude` copies them explicitly
 instead of sharing the directory.
 
-### 4. Claude Code
+### 3. Claude Code
 
 ```text
 /plugin marketplace add Uniterra-Solutions/pdd-software-development
@@ -110,11 +88,11 @@ claude plugin details pdd      # expect: Skills (11) archive, brainstorm, … vi
 
 The marketplace index is `.claude-plugin/marketplace.json`; the package it lists is `plugins/pdd`, whose
 `.claude-plugin/plugin.json` carries the display name and version. `claude plugin validate plugins/pdd`
-checks both, and warns (does not fail) about the missing listing icon. Install scopes are user, project
+checks both and passes; its one warning is a missing icon, which no install needs. Install scopes are user, project
 (committed `.claude/settings.json`) and local; a cloud session at claude.ai/code does not read local plugin
 settings.
 
-### 5. Codex
+### 4. Codex
 
 ```bash
 codex plugin marketplace add Uniterra-Solutions/pdd-software-development
@@ -134,16 +112,28 @@ Two constraints worth knowing before editing the index: Codex silently skips a p
 the marketplace root (it reports `No marketplace plugins found` and no error), and it fails an install with
 `missing plugin.json` if the package holds a `.claude-plugin/` directory without a manifest inside it.
 
+### 5. Grok Build
+
+```bash
+grok plugin marketplace add Uniterra-Solutions/pdd-software-development
+grok plugin install pdd --trust
+grok plugin validate plugins/pdd          # optional: check the package before installing
+```
+
+Grok Build is xAI's CLI, and it reads the same package: components are discovered from `skills/` and the
+marketplace index it browses is `.grok-plugin/marketplace.json`. It is also Claude-compatible, so the
+`.claude-plugin/` manifests apply without modification. Plugins load disabled until they are trusted, and
+`--trust` grants that at install time; without it the install stops after showing what the plugin would add.
+
 ### What each host reads
 
 | Host | Manifest | Marketplace index | Namespacing |
 | --- | --- | --- | --- |
 | Hermes Agent | `plugin.yaml` + `__init__.py` | — (plugin registry) | `pdd:<skill>` |
-| Grok Bot / Cursor | `plugins/pdd/plugin.json` | Cursor team or public marketplace | `pdd:<skill>` |
-| Grok Build | `plugins/pdd/plugin.json`, or the `.claude-plugin/` equivalents | `.grok-plugin/marketplace.json` | `pdd:<skill>` |
 | Muse | `plugins/pdd/.muse-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `<skill id>` |
 | Claude Code | `plugins/pdd/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Codex | `plugins/pdd/plugin.json` (Agent Plugins 1.0) | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
+| Grok Build | `plugins/pdd/plugin.json`, or the `.claude-plugin/` equivalents | `.grok-plugin/marketplace.json` | `pdd:<skill>` |
 
 Editing a `SKILL.md` means editing it once, under `skills/`, and running the sync script — the mirror under
 `plugins/pdd/skills/` is generated, and `--check` fails a build when it drifts:
@@ -350,7 +340,7 @@ skills/                     the only copy of the content, one directory per skil
 .grok-plugin/
   marketplace.json          marketplace index for Grok Build (it reads .claude-plugin/ too)
 plugins/pdd/                the portable package every other host installs
-  plugin.json               Agent Plugins 1.0 manifest (Codex, Cursor, Grok Bot)
+  plugin.json               Agent Plugins 1.0 manifest (Codex, and any compliant client)
   .claude-plugin/plugin.json  Claude Code (and Grok Build) manifest
   .codex-plugin/plugin.json   Codex compatibility overlay
   .muse-plugin/plugin.json    Muse manifest, skills listed by id and path

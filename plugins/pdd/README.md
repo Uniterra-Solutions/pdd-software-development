@@ -20,8 +20,6 @@ This folder is a portable Agent Plugins 1.0 package, so several hosts read it di
   `grok plugin install pdd --trust`.
 - **Muse** — `muse plugins marketplace add pdd Uniterra-Solutions/pdd-software-development`, then
   `muse plugins install pdd@pdd` and `muse plugins approve pdd`.
-- **Grok Bot / Cursor** — copy this folder to `~/.cursor/plugins/local/pdd` with third-party plugin imports
-  enabled, or install it from a Cursor team marketplace.
 
 The repository README explains each route, including the Hermes Agent plugin install and how the manifests
 relate. Skills arrive namespaced as `pdd:<skill>` on every host.
