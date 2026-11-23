@@ -17,8 +17,8 @@ success it did not achieve. The incident is not the deliverable: one abstract an
 class of change to the process are.
 
 One `skills/` tree at the repo root is the only copy of the content. Four manifests point at it, so the same
-eleven skills install into Hermes Agent, Claude Code, Codex, Grok Bot and Muse, and every host namespaces them
-as `pdd:<skill>`.
+eleven skills install into five hosts — Hermes Agent, Grok Bot, Muse, Claude Code and Codex — and every host
+namespaces them as `pdd:<skill>`.
 
 ## Install
 
@@ -45,48 +45,7 @@ skill_view("pdd:plan")
 skill_view("pdd:decompose", "references/task-verification.md")
 ```
 
-### 2. Claude Code
-
-```text
-/plugin marketplace add Uniterra-Solutions/pdd-software-development
-/plugin install pdd@pdd
-```
-
-The same two steps from a shell, or against a local checkout instead of GitHub:
-
-```bash
-claude plugin marketplace add Uniterra-Solutions/pdd-software-development   # or: add ./pdd-software-development
-claude plugin install pdd@pdd
-claude plugin details pdd      # expect: Skills (11) archive, brainstorm, … visualize
-```
-
-The marketplace index is `.claude-plugin/marketplace.json`; the package it lists is `plugins/pdd`, whose
-`.claude-plugin/plugin.json` carries the display name and version. `claude plugin validate plugins/pdd`
-checks both, and warns (does not fail) about the missing listing icon. Install scopes are user, project
-(committed `.claude/settings.json`) and local; a cloud session at claude.ai/code does not read local plugin
-settings.
-
-### 3. Codex
-
-```bash
-codex plugin marketplace add Uniterra-Solutions/pdd-software-development
-codex plugin add pdd@pdd
-```
-
-`plugins/pdd/plugin.json` is an [Agent Plugins 1.0](https://agent-plugins.org) package — the portable
-`skills` + `mcp` format that Codex reads natively — and `.codex-plugin/plugin.json` is the compatibility
-overlay. Proof that the skills reached the model rather than merely installing:
-
-```bash
-codex debug prompt-input | grep -o 'pdd:[a-z]*' | sort -u
-# pdd:archive pdd:brainstorm … pdd:visualize
-```
-
-Two constraints worth knowing before editing the index: Codex silently skips a package whose `source.path` is
-the marketplace root (it reports `No marketplace plugins found` and no error), and it fails an install with
-`missing plugin.json` if the package holds a `.claude-plugin/` directory without a manifest inside it.
-
-### 4. Grok Bot
+### 2. Grok Bot
 
 Grok Bot has no plugin surface of its own. xAI's documentation is explicit — *"Grok Bot follows your team's
 existing Cursor plugin and MCP policy. There are no separate Grok Bot plugin controls."* — so the package
@@ -108,7 +67,7 @@ grok plugin install pdd --trust
 grok plugin validate plugins/pdd          # optional check before installing
 ```
 
-### 5. Muse
+### 3. Muse
 
 ```bash
 muse plugins marketplace add pdd Uniterra-Solutions/pdd-software-development
@@ -134,16 +93,57 @@ Muse also reads skills that no plugin installed, in this precedence order: `~/.a
 Codex therefore reaches Muse with no extra step; `muse skills import --from claude` copies them explicitly
 instead of sharing the directory.
 
+### 4. Claude Code
+
+```text
+/plugin marketplace add Uniterra-Solutions/pdd-software-development
+/plugin install pdd@pdd
+```
+
+The same two steps from a shell, or against a local checkout instead of GitHub:
+
+```bash
+claude plugin marketplace add Uniterra-Solutions/pdd-software-development   # or: add ./pdd-software-development
+claude plugin install pdd@pdd
+claude plugin details pdd      # expect: Skills (11) archive, brainstorm, … visualize
+```
+
+The marketplace index is `.claude-plugin/marketplace.json`; the package it lists is `plugins/pdd`, whose
+`.claude-plugin/plugin.json` carries the display name and version. `claude plugin validate plugins/pdd`
+checks both, and warns (does not fail) about the missing listing icon. Install scopes are user, project
+(committed `.claude/settings.json`) and local; a cloud session at claude.ai/code does not read local plugin
+settings.
+
+### 5. Codex
+
+```bash
+codex plugin marketplace add Uniterra-Solutions/pdd-software-development
+codex plugin add pdd@pdd
+```
+
+`plugins/pdd/plugin.json` is an [Agent Plugins 1.0](https://agent-plugins.org) package — the portable
+`skills` + `mcp` format that Codex reads natively — and `.codex-plugin/plugin.json` is the compatibility
+overlay. Proof that the skills reached the model rather than merely installing:
+
+```bash
+codex debug prompt-input | grep -o 'pdd:[a-z]*' | sort -u
+# pdd:archive pdd:brainstorm … pdd:visualize
+```
+
+Two constraints worth knowing before editing the index: Codex silently skips a package whose `source.path` is
+the marketplace root (it reports `No marketplace plugins found` and no error), and it fails an install with
+`missing plugin.json` if the package holds a `.claude-plugin/` directory without a manifest inside it.
+
 ### What each host reads
 
 | Host | Manifest | Marketplace index | Namespacing |
 | --- | --- | --- | --- |
 | Hermes Agent | `plugin.yaml` + `__init__.py` | — (plugin registry) | `pdd:<skill>` |
-| Claude Code | `plugins/pdd/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
-| Codex | `plugins/pdd/plugin.json` (Agent Plugins 1.0) | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Grok Bot / Cursor | `plugins/pdd/plugin.json` | Cursor team or public marketplace | `pdd:<skill>` |
 | Grok Build | `plugins/pdd/plugin.json`, or the `.claude-plugin/` equivalents | `.grok-plugin/marketplace.json` | `pdd:<skill>` |
 | Muse | `plugins/pdd/.muse-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `<skill id>` |
+| Claude Code | `plugins/pdd/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
+| Codex | `plugins/pdd/plugin.json` (Agent Plugins 1.0) | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 
 Editing a `SKILL.md` means editing it once, under `skills/`, and running the sync script — the mirror under
 `plugins/pdd/skills/` is generated, and `--check` fails a build when it drifts:
