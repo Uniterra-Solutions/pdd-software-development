@@ -1,0 +1,21 @@
+{
+  "name": "pdd",
+  "displayName": "PDD",
+  "version": "1.13.0",
+  "description": "Proposition-Driven Development: eleven skills that turn an idea into a falsifiable plan, dispatch it as typed tasks, review it adversarially, and keep what the process learned.",
+  "author": {
+    "name": "Uniterra Solutions Ltd.",
+    "url": "https://github.com/Uniterra-Solutions"
+  },
+  "homepage": "https://github.com/Uniterra-Solutions/pdd-software-development",
+  "repository": "https://github.com/Uniterra-Solutions/pdd-software-development",
+  "license": "MIT",
+  "keywords": [
+    "pdd",
+    "prd",
+    "planning",
+    "decomposition",
+    "verification",
+    "code-review"
+  ]
+}

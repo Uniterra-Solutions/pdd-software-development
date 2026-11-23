@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "name": "pdd",
+  "displayName": "PDD",
+  "version": "1.13.0",
+  "description": "Proposition-Driven Development: eleven skills that turn an idea into a falsifiable plan, dispatch it as typed tasks, review it adversarially, and keep what the process learned.",
+  "compat": {
+    "source": "native",
+    "manifestDir": ".muse-plugin"
+  },
+  "capabilities": {
+    "skills": [
+      {
+        "id": "archive",
+        "path": "skills/archive/SKILL.md"
+      },
+      {
+        "id": "brainstorm",
+        "path": "skills/brainstorm/SKILL.md"
+      },
+      {
+        "id": "decompose",
+        "path": "skills/decompose/SKILL.md"
+      },
+      {
+        "id": "explain",
+        "path": "skills/explain/SKILL.md"
+      },
+      {
+        "id": "implement",
+        "path": "skills/implement/SKILL.md"
+      },
+      {
+        "id": "plan",
+        "path": "skills/plan/SKILL.md"
+      },
+      {
+        "id": "report",
+        "path": "skills/report/SKILL.md"
+      },
+      {
+        "id": "reproduce",
+        "path": "skills/reproduce/SKILL.md"
+      },
+      {
+        "id": "review",
+        "path": "skills/review/SKILL.md"
+      },
+      {
+        "id": "study",
+        "path": "skills/study/SKILL.md"
+      },
+      {
+        "id": "visualize",
+        "path": "skills/visualize/SKILL.md"
+      }
+    ],
+    "commands": [],
+    "hooks": [],
+    "mcpServers": [],
+    "reminders": []
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "pdd",
+  "owner": {
+    "name": "Uniterra Solutions Ltd.",
+    "url": "https://github.com/Uniterra-Solutions"
+  },
+  "metadata": {
+    "description": "PDD skills for Claude Code, Codex, Grok and Muse"
+  },
+  "plugins": [
+    {
+      "name": "pdd",
+      "source": "./plugins/pdd",
+      "description": "Proposition-Driven Development: eleven skills that turn an idea into a falsifiable plan, dispatch it as typed tasks, review it adversarially, and keep what the process learned.",
+      "version": "1.13.0",
+      "category": "development",
+      "tags": [
+        "pdd",
+        "prd",
+        "planning",
+        "verification"
+      ]
+    }
+  ]
+}

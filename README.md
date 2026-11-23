@@ -1,10 +1,9 @@
 # pdd-software-development
 
-A Hermes plugin that ships **Proposition-Driven Development (PDD)** as five bundled skills, plus six
-companions: one maps what the code does today, one retires the plans that no longer do, one turns a known
-failure with an unknown trigger into a machine-found one, one repairs the skills themselves when the
-process misfires, one clarifies an unfinished request by questions before a PRD is written, and one draws
-that clarified record so its structure can be argued with.
+**Proposition-Driven Development (PDD)** packaged as eleven skills: five in the chain (`plan`, `decompose`,
+`explain`, `implement`, `review`), two optional entry steps (`brainstorm`, `visualize`) and four companions —
+one maps what the code does today, one retires the plans that no longer do, one turns a known failure with an
+unknown trigger into a machine-found one, one repairs the skills themselves when the process misfires.
 
 PDD is a business-first spec workflow: the PRD describes business logic and observable behaviour,
 decomposition yields four classes of task, and verification exhausts each operation's decision table to a
@@ -17,7 +16,13 @@ was followed and the result was wrong, a gate passed something it should have ca
 success it did not achieve. The incident is not the deliverable: one abstract anti-pattern and one
 class of change to the process are.
 
+One `skills/` tree at the repo root is the only copy of the content. Four manifests point at it, so the same
+eleven skills install into Hermes Agent, Claude Code, Codex, Grok Bot and Muse, and every host namespaces them
+as `pdd:<skill>`.
+
 ## Install
+
+### 1. Hermes Agent
 
 ```bash
 hermes plugins install Uniterra-Solutions/pdd-software-development --enable
@@ -29,10 +34,126 @@ Or from a local checkout:
 hermes plugins install <path>/pdd-software-development --enable
 ```
 
-## Skills
+`plugin.yaml` and `__init__.py` are the Hermes manifest: `register(ctx)` calls `ctx.register_skill()` once per
+directory under `skills/`, so the skills load from the plugin registry rather than from `~/.hermes/skills/`,
+stay read-only to `skill_manage` and the curator, and appear in the skill index as `pdd:<name>` while the
+plugin is enabled. A running gateway keeps the registration it started with — restart it after installing or
+updating.
 
-Registered with the plugin namespace, so a bare `skill_view("pdd:plan")` still resolves to any
-same-named skill on disk — call the qualified name:
+```text
+skill_view("pdd:plan")
+skill_view("pdd:decompose", "references/task-verification.md")
+```
+
+### 2. Claude Code
+
+```text
+/plugin marketplace add Uniterra-Solutions/pdd-software-development
+/plugin install pdd@pdd
+```
+
+The same two steps from a shell, or against a local checkout instead of GitHub:
+
+```bash
+claude plugin marketplace add Uniterra-Solutions/pdd-software-development   # or: add ./pdd-software-development
+claude plugin install pdd@pdd
+claude plugin details pdd      # expect: Skills (11) archive, brainstorm, … visualize
+```
+
+The marketplace index is `.claude-plugin/marketplace.json`; the package it lists is `plugins/pdd`, whose
+`.claude-plugin/plugin.json` carries the display name and version. `claude plugin validate plugins/pdd`
+checks both, and warns (does not fail) about the missing listing icon. Install scopes are user, project
+(committed `.claude/settings.json`) and local; a cloud session at claude.ai/code does not read local plugin
+settings.
+
+### 3. Codex
+
+```bash
+codex plugin marketplace add Uniterra-Solutions/pdd-software-development
+codex plugin add pdd@pdd
+```
+
+`plugins/pdd/plugin.json` is an [Agent Plugins 1.0](https://agent-plugins.org) package — the portable
+`skills` + `mcp` format that Codex reads natively — and `.codex-plugin/plugin.json` is the compatibility
+overlay. Proof that the skills reached the model rather than merely installing:
+
+```bash
+codex debug prompt-input | grep -o 'pdd:[a-z]*' | sort -u
+# pdd:archive pdd:brainstorm … pdd:visualize
+```
+
+Two constraints worth knowing before editing the index: Codex silently skips a package whose `source.path` is
+the marketplace root (it reports `No marketplace plugins found` and no error), and it fails an install with
+`missing plugin.json` if the package holds a `.claude-plugin/` directory without a manifest inside it.
+
+### 4. Grok Bot
+
+Grok Bot has no plugin surface of its own. xAI's documentation is explicit — *"Grok Bot follows your team's
+existing Cursor plugin and MCP policy. There are no separate Grok Bot plugin controls."* — so the package
+reaches a Bot through Cursor, by one of three routes:
+
+| Route | What to do | Reaches the Bot? |
+| --- | --- | --- |
+| **Team marketplace** | Cursor Dashboard → **Plugins & MCPs** → **Add Marketplace** → **Import from Repo** → this repository; set the plugin's installation mode (**Default Off**, **Default On** or **Required**) | Yes — the Bot inherits the team's Cursor policy, including skills |
+| **Local development** | Copy `plugins/pdd` (copy, not symlink) into `~/.cursor/plugins/local/pdd`, enable *Include third-party Plugins, Skills, and other configs*, then **Developer: Reload Window** | No — local plugin folders load in the Cursor IDE, not in the Bot |
+| **Public listing** | Submit the repository at cursor.com/marketplace/publish | Yes, once listed — **not submitted yet** |
+
+The package needs no Cursor-specific manifest: Cursor detects the root `plugin.json` of the Agent Plugins
+format, which is the same file Codex reads. If you also run **Grok Build**, xAI's CLI, it loads the same
+repository directly and is Claude-compatible with zero configuration:
+
+```bash
+grok plugin marketplace add Uniterra-Solutions/pdd-software-development
+grok plugin install pdd --trust
+grok plugin validate plugins/pdd          # optional check before installing
+```
+
+### 5. Muse
+
+```bash
+muse plugins marketplace add pdd Uniterra-Solutions/pdd-software-development
+muse plugins install pdd@pdd
+muse plugins approve pdd
+```
+
+From a local checkout, and without the marketplace step:
+
+```bash
+muse plugins install "$(pwd)/plugins/pdd" --scope user
+muse plugins approve pdd
+muse skills list          # expect the eleven pdd skills
+```
+
+`plugins/pdd/.muse-plugin/plugin.json` declares `schemaVersion: 1` and lists every skill by `{"id", "path"}`
+under `capabilities` — Muse does not discover a directory on its own, so the list is the contract. Plugins and
+marketplaces are on by default in current Muse builds; on an older build where `muse plugins --help` refuses
+the command, set `MUSE_EXPERIMENTAL_PLUGINS=1`.
+
+Muse also reads skills that no plugin installed, in this precedence order: `~/.agents/skills`, then
+`~/.claude/skills`, then `~/.codex/skills`. A machine that already installed this package for Claude Code or
+Codex therefore reaches Muse with no extra step; `muse skills import --from claude` copies them explicitly
+instead of sharing the directory.
+
+### What each host reads
+
+| Host | Manifest | Marketplace index | Namespacing |
+| --- | --- | --- | --- |
+| Hermes Agent | `plugin.yaml` + `__init__.py` | — (plugin registry) | `pdd:<skill>` |
+| Claude Code | `plugins/pdd/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
+| Codex | `plugins/pdd/plugin.json` (Agent Plugins 1.0) | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
+| Grok Bot / Cursor | `plugins/pdd/plugin.json` | Cursor team or public marketplace | `pdd:<skill>` |
+| Grok Build | `plugins/pdd/plugin.json`, or the `.claude-plugin/` equivalents | `.grok-plugin/marketplace.json` | `pdd:<skill>` |
+| Muse | `plugins/pdd/.muse-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `<skill id>` |
+
+Editing a `SKILL.md` means editing it once, under `skills/`, and running the sync script — the mirror under
+`plugins/pdd/skills/` is generated, and `--check` fails a build when it drifts:
+
+```bash
+python3 scripts/build-agent-plugin.py           # mirror skills/ into plugins/pdd/ and stamp versions
+python3 scripts/build-agent-plugin.py --check   # exit 1 when the mirror or a manifest version is stale
+```
+
+## Skills
 
 | Qualified name | What it does |
 | --- | --- |
@@ -48,10 +169,8 @@ same-named skill on disk — call the qualified name:
 | `pdd:report` | Companion: when the process itself misfired — a skill was followed and the result was wrong, a step was skipped, a script reported success it did not achieve. Traces the incident to the guideline that produced it (quoted, with file and line), extracts one abstract anti-pattern with six fields, then picks exactly one class of change (prompt / information / code / process, with the process change carrying the argument against the cheaper fix), applies it in the same session, and writes the report to `docs/retro/` with a regression criterion |
 | `pdd:archive` | Companion: subagents read at most three plans each (any era, any format) and return decision records with the rejected alternative and the quoted reason; the main agent draws every era and every decision in `docs/history/`, then deletes the summarised plans — recoverable from the commits the index names |
 
-```
-skill_view("pdd:decompose")
-skill_view("pdd:decompose", "references/task-verification.md")
-```
+Each skill ships its own `references/`, `assets/` and — for `study` — `scripts/`, and reads them by a path
+relative to its own directory, so an installed copy works on any host.
 
 ## The recommended flow
 
@@ -157,14 +276,6 @@ topic instead. Its purpose in both places is the same: an agent that can repair 
 while the repair is reviewable, and reviewable means the reasoning, the change and the test are all on
 disk before the next session starts.
 
-## What "bundled" buys you
-
-- These skills live in the plugin registry, **not** in `~/.hermes/skills/`. They are read-only and
-  cannot be edited by `skill_manage`, by the curator, or by a background review pass.
-- They still appear in `skills_list` and in the system prompt's `<available_skills>` index while
-  the plugin is enabled, under their qualified names.
-- Disabling the plugin removes them from the index without deleting anything.
-
 ## How verification works
 
 A decision table is an enumerable object, so the process enumerates it. For each operation, `pdd:decompose`
@@ -204,8 +315,10 @@ the process accepts.
 
 ## Requirements
 
-- Hermes Agent with plugin support (`hermes plugins doctor .` should pass).
-- Python 3.10+ (the plugin itself has no third-party dependencies).
+- Any one of the hosts above. Hermes Agent needs plugin support (`hermes plugins doctor .` should pass);
+  Claude Code, Codex, Grok Build and Muse install the package with the commands shown under **Install**.
+- Python 3.10+ for `scripts/build-agent-plugin.py` only — the skills themselves have no third-party
+  dependencies, and installing the package never runs it.
 - A gate is a command run in the turn (`git`, `grep`, `find`, `sed`) or a reading recorded in the report;
   the loader runs nothing. Two optional aids are the exception, and both are invoked by hand rather than by
   the loader: `skills/study/scripts/branch_map_rust.py` and `branch_map_ts.py` need
@@ -218,24 +331,43 @@ the process accepts.
 ## Layout
 
 ```
-plugin.yaml            manifest (name: pdd)
-__init__.py            register(ctx) -> ctx.register_skill() per skill directory
-skills/brainstorm/     SKILL.md + references/
-skills/visualize/      SKILL.md + references/
-skills/plan/           SKILL.md + assets/
-skills/decompose/      SKILL.md + assets/ + references/
-skills/implement/      SKILL.md + references/
-skills/review/         SKILL.md + references/
-skills/explain/        SKILL.md + assets/ + references/
-skills/study/          SKILL.md + assets/ + references/ + scripts/  (branch_map_rust, branch_map_ts)
-skills/archive/        SKILL.md + assets/ + references/
-skills/reproduce/      SKILL.md
+plugin.yaml                 Hermes manifest (name: pdd, version)
+__init__.py                 register(ctx) -> ctx.register_skill() per skill directory
+skills/                     the only copy of the content, one directory per skill
+  brainstorm/               SKILL.md + references/
+  visualize/                SKILL.md + references/
+  plan/                     SKILL.md + assets/
+  decompose/                SKILL.md + assets/ + references/
+  implement/                SKILL.md + references/
+  review/                   SKILL.md + references/
+  explain/                  SKILL.md + assets/ + references/
+  study/                    SKILL.md + assets/ + references/ + scripts/  (branch_map_rust, branch_map_ts)
+  archive/                  SKILL.md + assets/ + references/
+  report/                   SKILL.md + references/
+  reproduce/                SKILL.md
+.claude-plugin/
+  marketplace.json          marketplace index read by Claude Code, Codex and Muse
+.grok-plugin/
+  marketplace.json          marketplace index for Grok Build (it reads .claude-plugin/ too)
+plugins/pdd/                the portable package every other host installs
+  plugin.json               Agent Plugins 1.0 manifest (Codex, Cursor, Grok Bot)
+  .claude-plugin/plugin.json  Claude Code (and Grok Build) manifest
+  .codex-plugin/plugin.json   Codex compatibility overlay
+  .muse-plugin/plugin.json    Muse manifest, skills listed by id and path
+  skills/                   generated mirror of skills/ — never edit by hand
+  README.md                 package description shown by marketplaces
+scripts/
+  build-agent-plugin.py     mirror skills/ into plugins/pdd/, stamp versions, --check mode
+DESIGN.md                   the full argument
+docs/                       retro reports and the anti-pattern index
 ```
 
 ## Versioning
 
-`plugin.yaml` version tracks the skill set as a whole. Each `SKILL.md` carries its own version in
-frontmatter; they move independently when a single skill changes.
+`plugin.yaml` version tracks the skill set as a whole and is the single source of truth: the sync script
+stamps it into `plugins/pdd/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and
+`.muse-plugin/plugin.json`, and `--check` fails when one drifts. Each `SKILL.md` carries its own version in
+frontmatter; they move independently when a single skill changes, and `plugin.yaml` moves when the set does.
 
 ## Licence
 
