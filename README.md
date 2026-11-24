@@ -1,9 +1,10 @@
 # pdd-software-development
 
-**Proposition-Driven Development (PDD)** packaged as eleven skills: five in the chain (`plan`, `decompose`,
-`explain`, `implement`, `review`), two optional entry steps (`brainstorm`, `visualize`) and four companions —
+**Proposition-Driven Development (PDD)** packaged as twelve skills: five in the chain (`plan`, `decompose`,
+`explain`, `implement`, `review`), two optional entry steps (`brainstorm`, `visualize`) and five companions —
 one maps what the code does today, one retires the plans that no longer do, one turns a known failure with an
-unknown trigger into a machine-found one, one repairs the skills themselves when the process misfires.
+unknown trigger into a machine-found one, one repairs the skills themselves when the process misfires, and one
+turns a measured bottleneck into a proved speedup.
 
 PDD is a business-first spec workflow: the PRD describes business logic and observable behaviour,
 decomposition yields four classes of task, and verification exhausts each operation's decision table to a
@@ -17,7 +18,7 @@ success it did not achieve. The incident is not the deliverable: one abstract an
 class of change to the process are.
 
 One `skills/` tree at the repo root is the only copy of the content. Four manifests point at it, so the same
-eleven skills install into Hermes Agent, Muse, Claude Code and Codex — and into Grok Build, xAI's CLI — with
+twelve skills install into Hermes Agent, Muse, Claude Code and Codex — and into Grok Build, xAI's CLI — with
 every host namespacing them as `pdd:<skill>`.
 
 ## Install
@@ -58,7 +59,7 @@ From a local checkout, and without the marketplace step:
 ```bash
 muse plugins install "$(pwd)/plugins/pdd" --scope user
 muse plugins approve pdd
-muse skills list          # expect the eleven pdd skills
+muse skills list          # expect the twelve pdd skills
 ```
 
 `plugins/pdd/.muse-plugin/plugin.json` declares `schemaVersion: 1` and lists every skill by `{"id", "path"}`
@@ -153,6 +154,7 @@ python3 scripts/build-agent-plugin.py --check   # exit 1 when the mirror or a ma
 | `pdd:decompose` | Turn the PRD into four classes of task (construction / verification / migration / removal), one DAG, two gates, then audit the cut's scope and acceptance criteria with one read-only auditor per three tasks |
 | `pdd:implement` | Dispatch the batch, accept each unit against the plan's own standard, merge it back into the recorded working branch and close its worktree before the next opens. Two entries: the `TASKS.md` DAG batch by batch, accepted by class; or — with no tasks — one PRD flow the dispatcher cuts into slices itself, accepted against the `REQ-F` each serves, promoted back to `pdd:decompose` the moment the work stops being small |
 | `pdd:reproduce` | Companion: a known failure with an unknown trigger becomes a bounded search — fingerprint, discriminating oracle, declared space, graded objective, cheapest-first search, shrink, double-sided proof, pin, and the answer to why the defect needed a search at all |
+| `pdd:perf-optimize` | Companion: a suspected slow step becomes a proved speedup — a harness whose variance is measured before it is trusted, a profiler read at two layers, a written mechanism claim with its Amdahl ceiling before any edit, structural edits before parameters, and a negative control that must go red before the first measurement counts; the surviving patch is `ledger best`, never the agent's last attempt |
 | `pdd:review` | Read PRD + tasks, write a review DAG, dispatch two reviewer types, synthesise findings |
 | `pdd:explain` | Explain a plan to a non-engineer without inventing claims |
 | `pdd:study` | Companion: one read-only subagent per workspace member or package root reconstructs every business branch, its trigger and its selection path, and writes the result as a per-directory `AGENTS.md`; the main agent re-resolves every citation and indexes them all in the root `AGENTS.md`. When the knowledge base already exists it runs as a delta: every commit since each file's recorded commit is diffed, the changed paths are sorted by the unit that owns them, and one subagent per affected unit rewrites only the rows whose evidence moved |
