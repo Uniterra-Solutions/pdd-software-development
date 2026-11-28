@@ -19,7 +19,13 @@ rules:       {plugin}/skills/study/references/branch-inventory.md    ← what a 
              {plugin}/skills/study/references/agents-md-format.md
 template:    {plugin}/skills/study/assets/AGENTS.template.md
 parent file: <path, round ≥ 2 only>              ← read-only, your input
-recorded commit: {sha}                           ← the tree you are reading
+recorded commit: {sha}                           ← the tree you are reading; re-run
+                                                   `git rev-parse HEAD` before writing provenance and
+                                                   record the commit you actually read if they differ
+citations:   every `file:line`, in table cells AND in mermaid node labels, is
+             {project_root}-relative — `crates/api/src/handlers.rs:88`, never
+             `src/handlers.rs:88`. The main agent resolves them mechanically, so a
+             unit-relative path fails on every row and reads as a broken unit.
 
 deliverables, in your report and in the file:
   1. branch inventory — every business branch of this unit's entry points, in the table schema
@@ -40,7 +46,7 @@ report:      §2 of this file, raw output pasted where a command was run
 path blocks the subagent at its opening move, and it will report "the task is unclear" rather than "the path is
 wrong".
 
-Record the hash of the owned `AGENTS.md` (or its absence) before dispatch. A file that changed shape during the
+Note whether the owned `AGENTS.md` exists before dispatch, and what its provenance commit is. A file that changed shape during the
 study was edited by someone else, and the finding no longer describes what is on disk.
 
 ## 2. The report

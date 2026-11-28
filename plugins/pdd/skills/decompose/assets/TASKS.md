@@ -7,7 +7,7 @@
 | Status | working contract |
 | Workflow | four classes → model gate / guard gate → dispatch |
 | Task files | `tasks/<id>-<slug>.md`, one file per task |
-| Scope audit | `<auditors> auditors over <n> tasks; findings <k>, adopted <a>, rejected <r>` |
+| Scope audit | `<auditors> auditors; seam boundaries read <n>; findings <k>, adopted <a>, rejected <r>` |
 
 `TASKS.md` is the **index layer**: the DAG with classes, the task register, requirement traces, the gates and
 the dispatch order. Each task's body lives in its own file under `tasks/`, which is the only thing a subagent
@@ -73,8 +73,9 @@ so the owner can see which chain is constraining the schedule.
 | `M1` | migration | <source → target> | `G2` | `<src>`, `<dst>` | `REQ-...` | `<file>` | [`tasks/M1-<slug>.md`](tasks/M1-<slug>.md) |
 | `R1` | removal | <old path> | `M1` | `<deleted>`, `<callers>` | `REQ-...` | `<file>` | [`tasks/R1-<slug>.md`](tasks/R1-<slug>.md) |
 
-Write every dependency id out. A range such as `V02`–`V06` is ambiguous to readers and to programs (a parser
-sees two ids), and the register must equal the DAG task by task.
+Write every dependency id out. A range such as `V02`–`V06` is ambiguous: whether `V04` is a parent cannot be
+read from it. The register must equal the DAG task by task, and that is checked by reading one against the
+other.
 
 ## 4. Task files
 
@@ -131,8 +132,9 @@ hit a number.
 | `A1` | `T1` `T2` `V1` | `V0` | 1 (`T2`) | 1 | 0 |
 | `A2` | `V0` `M1` `R1` | `V1` | 0 | — | — |
 
-`ceil(n/3)` auditors, contiguous slices in dispatch order, at most three tasks each; the union of slices must
-equal the register. Brief, questions and finding table: `references/scope-audit.md`.
+One auditor per seam boundary, both sides in front of the same reader; construction tasks that touch nothing
+shared are sampled, and the sample is named. The union of slices must equal the register. Brief, questions
+and finding table: `references/scope-audit.md`.
 
 A finding is closed only by a disposition: adopted as a dated amendment on that task (id kept, DAG, register
 and waves refreshed), or rejected with the reason recorded. Amended tasks are re-audited; untouched tasks are
@@ -154,6 +156,6 @@ not. A cut with zero findings is reported as such, not left blank.
       every task;
 - [ ] no task file carries tests, models, baselines or constraint scripts;
 - [ ] no numeric quota was used as a splitting criterion;
-- [ ] `ceil(n/3)` auditors covered every task, every seam boundary fell inside some auditor's slice, and every
-      finding has a disposition;
+- [ ] every seam boundary was read from both sides, the sampled construction tasks are named, and every finding
+      has a disposition;
 - [ ] reading one task file alone is enough to start work.

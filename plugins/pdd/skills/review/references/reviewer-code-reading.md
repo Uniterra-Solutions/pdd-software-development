@@ -15,12 +15,12 @@ Compare item by item; each missing item is one finding:
 | Check | What failing looks like |
 | --- | --- |
 | Is the rule present | PRD §5 only writes "decoupled" without module boundaries and dependency direction |
-| Is the check present | No corresponding executable check; or the check's owned files fall inside production code |
-| Does the check bite | It has never gone red; or the threshold was relaxed during the refactoring |
+| Is the mechanism present | For a `C`: no executable check, or the check's owned files fall inside production code. For a `J`: no named scope, or no observation that would make the rule false |
+| Does it bite | For a `C`: it has never gone red, or the threshold was relaxed during the refactoring. For a `J`: the walk names no code |
 | Does the code comply | Import list, dependency graph, public surface, cycles, module size, measured performance values do not match the declaration |
 | Is there a bypass | `allow` / `disable` silencing, hiding the violation in test files or generated artifacts, taking a second path around the declared entry point |
 
-"A check merely copying the declaration" also holds: a check without measurement is documentation, not a check.
+"A check merely copying the declaration" also holds: a check without measurement is documentation, not a check, and a `J` walk that names no code is the same.
 
 ### 1.2 Refactoring (migration)
 

@@ -26,7 +26,7 @@ reproduced: yes | no
 - **`axis` determines the shape of the evidence.** `functional` needs input/expected/actual and a command that can be re-run; `architectural` needs a `clause` and a named `file:line`, and does not necessarily have a command.
 - **`severity`**: critical = wrong result, data loss, security hole, core invariant that never holds; high = required behaviour unreachable in production; medium = boundary, error path, non-core invariant; low = proven but with no correctness impact.
 - **A behaviour-type finding without a command and a minimal input is `unproven`**, not a bug.
-- **`layer: plan`** refers to a defect in the standard itself, not a defect in the code: a `REQ-A` with no corresponding C check, a flow with no model, one `REQ` spanning two flows, a migration with no oracle, a removal with no absence proof, a task class that does not match its content. `file:` points at a line in `PRD.md` or `TASKS.md`, and `test:` is filled with `none`.
+- **`layer: plan`** refers to a defect in the standard itself, not a defect in the code: a `REQ-A-C` with no check, a `REQ-A-J` with no walk or no clause, a flow with no model, one `REQ` spanning two flows, a migration with no oracle, a removal with no absence proof, a task class that does not match its content. `file:` points at a line in `PRD.md` or `TASKS.md`, and `test:` is filled with `none`.
 - **Test location**: the functional location of that behaviour, named per the repo; `review_test/...`, `tests/review/...`, `adversarial.spec.ts`, or any file name containing a task id (`t3_*.spec.ts`, `guard_t3.spec.ts`) are not legal locations - the product gate will never collect them.
 - **`evidence`**: test-construction findings give the patch and the command output; code-review findings give the line range and the cited clause.
 
@@ -35,7 +35,7 @@ reproduced: yes | no
 | axis | who produces it | must have | not accepted |
 | --- | --- | --- | --- |
 | functional | test-construction type | minimal input, expected vs actual, command, red leg (red today), green leg (green after applying a minimal temporary fix) | merely describing "this looks wrong", a green test, a domain with only one point |
-| architectural | code-review type | `clause` (the verbatim text of the PRD or the architectural declaration), `file:line`, whether the C check exists and whether it bites | "style preference", "not good enough" without a clause, downgrading a `REQ-A` violation to a review note |
+| architectural | code-review type | `clause` (the verbatim text of the PRD or the architectural declaration), `file:line`, and the mechanism: for a `REQ-A-C`, whether the check exists and bites; for a `REQ-A-J`, the walk — the code read against the clause | "style preference", "not good enough" without a clause, downgrading a `REQ-A` violation to a review note, demanding a check for a `J` |
 
 ## 3. Adversarial case checklist (for the test-construction type)
 
@@ -80,11 +80,12 @@ A claim on the boundary must quantify the states of both sides and be observed a
 
 ## 6. Architecture review checklist (for the code-review type)
 
-For each `REQ-A`:
+For each `REQ-A`, constraint or judgement:
 
 - **Is the rule present**: does PRD §5 write down the structure it wants (module boundaries, dependency direction, public surface, layering, budget).
-- **Is the check present**: does the corresponding C check exist in the repo, and are its owned files not in production code.
-- **Does the check bite**: is there a record of injecting one violation and confirming it goes red; a check that has never gone red has proven nothing.
+  - For a `C`: does the corresponding check exist in the repo, and are its owned files not in production code.
+  - For a `J`: does the clause name a scope, and does it name the observation that would make it false.
+- **Does it bite**: for a `C`, is there a record of injecting one violation and confirming it goes red — a check that has never gone red has proven nothing. For a `J`, does the walk name the code it read; a walk that names no code is a preference.
 - **Does the code comply**: dependency graph, import list, public surface, cycles, module size, measured performance values, item by item against the declaration.
 - **Is a bypass left behind**: `allow` / `disable` silencing, hiding the violation in test files or generated artifacts, taking a second path around the declared entry point.
-- **Is it merely a restatement**: if the C check just copies the declaration without any measurement, it is documentation, not a check.
+- **Is it merely a restatement**: a `C` check that copies the declaration without measuring anything is documentation, and a `J` walk that restates the clause without naming code is the same thing.

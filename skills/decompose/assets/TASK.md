@@ -4,7 +4,7 @@
 | --- | --- |
 | Task | `<ID>` |
 | Class | `construction` \| `verification` \| `migration` \| `removal` |
-| Requirement | `REQ-F-…` (functional) or `REQ-A-…` (architectural) |
+| Requirement | `REQ-F-…` (functional), or `REQ-A-C-…` / `REQ-A-J-…` (architectural) |
 | Depends on | <task id; the verification class also needs a gate> |
 | Seam | `<file:function \| route \| command>` — construction, migration, removal |
 | Flow | `<flow name>` — verification class |
@@ -43,10 +43,11 @@
 
 - **Flow**: <command set × state × refusal class × invariant>
 - **Covers**: `<list of production task ids>`
-- **Shape**: `A modelling` (serves `REQ-F`) | `B behavioural guard` (baseline / rerun) | `C architecture check` (serves `REQ-A`)
+- **Shape**: `A modelling` (serves `REQ-F`) | `B behavioural guard` (baseline / rerun) | `C architecture check`
+  (serves `REQ-A-C`; a `REQ-A-J` has no C task)
 - **Files owned**:
    - `<model path>` — the reference model: the decision tables transcribed (A)
-   - `<PTEST path>`, `<NTEST path>` — the two generated arrays (A)
+   - `<PTEST path>`, `<NTEST path>` — where the harness writes the two generated arrays (A; generated from the model, not committed)
    - `<harness path>` — entry, `k`, class partition (A / B)
   - `<constraint path>` — constraint script and threshold (C)
 - **Steps**:
@@ -66,7 +67,7 @@
   1. <one structural action>
   2. <the next structural action>
   3. <last: remove the old path, run the oracle>
-- **Reversible**: <rollback point>
+- **Checkpoints**: <which step's state is committed on its own, and the step a re-dispatched run resumes from>
 - **Performance** (performance-oriented migrations only): <measuring instrument and command, current baseline, target budget>
 
 ## Removal

@@ -6,15 +6,18 @@
 | --- | --- | --- |
 | **A modelling** | `REQ-F`: after construction lands, the flow has new commands | Reference model (the transcribed decision tables), PTEST array, NTEST array, harness |
 | **B behavioural guard** | A migration or removal is about to touch a flow already covered by a model / existing suite | Baseline record, bit-for-bit comparison after the change |
-| **C check / architecture check** | `REQ-A`: an architecture requirement is to be decided | An executable constraint check, all green before the change, and still all green after |
+| **C check / architecture check** | `REQ-A-C`: a constraint is to be decided | An executable constraint check, all green before the change, and still all green after |
 
-The C shape is the acceptance mechanism for "code obeys the architecture". What it checks is structure — dependency direction, module boundaries, public surface, cycles, complexity, performance budget — not behaviour, so it is not a test and should not be written as a test.
+The C shape is the acceptance mechanism for "code obeys the architecture" where a command can decide it. A
+`REQ-A-J` has no task in this class: nothing decides it but a reader, so its acceptance is a recorded walk
+inside the migration task's report, and a task that exists only to write that walk down is a second copy of
+the report. What C checks is structure — dependency direction, module boundaries, public surface, cycles, complexity, performance budget — not behaviour, so it is not a test and should not be written as a test.
 
 ## When to use
 
 - Construction of a `REQ-F` makes a new command appear in some flow → A.
 - A migration or removal is about to touch an already covered flow → B, and the baseline must be completed **before** the change.
-- The PRD has `REQ-A` (including performance requirements) → C. C usually has to land before the migration it decides, otherwise the migration has no termination condition.
+- The PRD has `REQ-A-C` (including performance requirements) → C. C usually has to land before the migration it decides, otherwise the migration has no termination condition. A `REQ-A-J` goes nowhere: it is accepted by a walk, not by a task.
 - The method itself (decision tables, `k`, the two arrays, the gates) is in `testing-methodology.md`; this file only covers how the task is written.
 
 ## Not this class
@@ -25,9 +28,9 @@ The C shape is the acceptance mechanism for "code obeys the architecture". What 
 
 ## What to write in the file
 
-1. **Flow** (A/B) or **Rule** (C) — A writes each operation's decision table, the class partition of every numeric input, the states, the refusal classes and the resulting `k`; B writes the command set, states, refusal classes and invariants; C writes the original text of the `REQ-A` it decides.
+1. **Flow** (A/B) or **Rule** (C) — A writes each operation's decision table, the class partition of every numeric input, the states, the refusal classes and the resulting `k`; B writes the command set, states, refusal classes and invariants; C writes the original text of the `REQ-A-C` it decides.
 2. **Covers** — which task ids it covers (the seams of production tasks, or the migration task it decides).
-3. **Files owned** — A: reference model, harness entry point, the two generated arrays (committed, so a rerun is the same array). B: baseline artifact. C: constraint script and its config. **None of the three may contain production files.**
+3. **Files owned** — A: the reference model and the harness entry point (the arrays are generated from the model by the harness and are not committed: a committed array is a second copy that drifts). B: baseline artifact. C: constraint script and its config. **None of the three may contain production files.**
 4. **Steps** — A: read the landed seam → transcribe each operation's decision table → declare `k` and the class partition → generate PTEST (one row per term, other terms negated) → generate NTEST (strength-`k` array under the negation constraint) → run → record the failing row verbatim. B: run the baseline and record the seed and output digest → **inject one violation and confirm the comparison goes red, then restore** → (the change is done by another task) → rerun the same command → the difference is the defect. C: write the rule as pass/fail → run it to all green before the change → (the change is done by the migration task) → rerun, still must be all green.
 5. **Budget** — A: `k`, the class partition, both array sizes and the execution-time ceiling per flow, written in the harness file; never a reduced `k`. C: threshold values (for example zero dependency violations, zero cycles, module public surface equal to the declared set, p95 within budget), written in the constraint script.
 

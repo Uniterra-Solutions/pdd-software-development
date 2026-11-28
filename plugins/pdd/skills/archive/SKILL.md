@@ -1,7 +1,7 @@
 ---
 name: archive
 description: "Use when old plans must become one history document."
-version: 2.0.1
+version: 2.0.2
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -22,7 +22,7 @@ Four phases, in the user's order:
 
 | Phase | Who | Output |
 | --- | --- | --- |
-| 1. Discover and batch | main agent | the plan inventory, batched at **at most three plans per subagent** |
+| 1. Discover and batch | main agent | the plan inventory, batched by **supersession chain** — plans that replace one another stay with one reader |
 | 2. Summarise | one subagent per batch | decision records + evolution events, each with evidence |
 | 3. Draw | main agent, after acceptance | `docs/history/` — mermaid diagrams of every evolution and every decision |
 | 4. Delete | main agent, gate on coverage | the summarised plan files gone, recoverable from the commit recorded in the index |
@@ -76,12 +76,11 @@ Read that table before dispatching:
   summary is reversible, the deletion is not;
 - **mark already-covered** plans as skip, unless their content changed since the recorded commit.
 
-Batches hold **at most three plans**, and the number of subagents is `ceil(n / 3)`. Three is a ceiling, not a
-target: a plan with a long `AMENDMENTS.md` gets a batch of one.
-
-Batching is contiguous in chronological order — plans that superseded each other stay in the same batch, so one
-reader sees the reversal and its cause. A batch boundary between a decision and its reversal produces two
-records that contradict each other, and the main agent has to reconstruct what one subagent would have seen.
+A batch is **a supersession chain**: plans that replaced one another, read by one subagent, in the order
+first commit to last. That is the whole rule, and it is the one that matters — a batch boundary between a
+decision and its reversal produces two records that contradict each other, and the main agent has to
+reconstruct what one subagent would have seen. A long chain is still one batch; a chain of one is a batch of
+one.
 
 ### 2. Summarise — one subagent per batch
 
@@ -123,7 +122,7 @@ sources are `pdd:study`'s `references/mermaid-templates.md` (§1 flowchart, §2 
 requirement, §12 timeline in the standalone library). Two hard rules:
 
 - **every decision in the register appears exactly once in the decision graph**, as a node labelled `D0nn`, and
-  every node in the graph has a row; the checker compares the two sets;
+  every node in the graph has a row, and the main agent compares the two sets by reading the ids off both;
 - **every era in the timeline names the decisions that drove it**, so a reader can walk history → decision →
   evidence without reading the plans (which by then no longer exist).
 
@@ -182,7 +181,7 @@ Judgement (read by the main agent):
 | Two plans disagree | **Keep the newest record only.** The older claim becomes a pointer inside it, and the conflict is reported | A register that argues with itself cannot answer "why does this exist"; the newest position is the position of record, and the older one stays reachable through `supersedes` and git |
 | A decision's reason is only in a commit message | Cite the commit (`<sha> — <subject>`) | Commit messages are the one place reasons survive a deleted plan |
 | A plan produced no decision | Give it a timeline entry and no `D` row | Most plans confirm an approach; conflating confirmation with change inflates the register |
-| The same decision appears in three plans | One record, `first seen` + `restated in` list | Three rows for one decision makes the graph unreadable and the count meaningless |
+| The same decision appears in three plans | One record, `first seen` + `restated in` list | Three rows for one decision makes the graph unreadable, and the count means nothing |
 | A plan is untracked | Summarise if useful, never delete, report it | `git` cannot recover it; the deletion is irreversible |
 | History is longer than the plans on disk | Cover what exists; note the earlier gap in `index.md` | An archive that claims total coverage it cannot support is worse than one that names its boundary |
 | A plan is in an older or alien format | Include it, classify the format in the index, and read it for assertions | Old-format documents are the ones no current agent can read, which is precisely why they need archiving |
@@ -230,7 +229,7 @@ Judgement (read by the main agent):
 > A gate is only a gate while it can fail for the right reason. Before trusting a green run:
 > `skill_view("pdd:report", "references/gate-discipline.md")`.
 
-- [ ] the §1 inventory exists and matches what was batched (`ceil(n/3)` batches, ≤3 each);
+- [ ] the §1 inventory exists and matches what was batched (one batch per supersession chain, every chain accounted for);
 - [ ] every subagent report was checked against the plans by the main agent, citation by citation;
 - [ ] every structural item in Acceptance was re-read after phase 3 and again after phase 4;
 - [ ] every mermaid block was rendered (`npx @mermaid-js/mermaid-cli`, with a puppeteer config on a root box);

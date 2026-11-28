@@ -1,6 +1,6 @@
 # The subagent brief
 
-One subagent, at most three plans, contiguous in time. Paths only, no pasted bodies — the contract drifts the
+One subagent, one supersession chain, in the order first commit to last. Paths only, no pasted bodies — the contract drifts the
 moment there are two copies of it.
 
 ## 1. The brief
@@ -8,7 +8,7 @@ moment there are two copies of it.
 ```
 role:        historian. Read-only. You write no file and you delete nothing.
 project:     <project root>                       ← read-only
-your batch:  <plan path 1>, <plan path 2>, <plan path 3>   ← at most three, contiguous in time
+your batch:  <plan path 1>, <plan path 2>, …            ← one supersession chain, earliest first
 already known: <path to docs/history/decisions.md, batch ≥ 2 only>  ← read-only; never re-number its ids
 record rules: <plugin>/skills/archive/references/decision-record.md
 diagram rules (context only, main agent draws): <plugin>/skills/archive/references/history-diagrams.md

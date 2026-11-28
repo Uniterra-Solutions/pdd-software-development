@@ -57,9 +57,13 @@ The acceptance method decides the kind of requirement — not its size, not its 
 | Kind | Content | Acceptance object | Identifier |
 | --- | --- | --- | --- |
 | **Functional** | Adds or changes one observable behaviour | The behaviour becomes decidable once its decision table exists: rows, refusal classes, class partitions, `k` | `REQ-F-<flow>-<n>` |
-| **Architectural** | The code obeys a structural rule: boundaries, dependency directions, surface, performance budget | **The code obeys the architecture itself**, decided by an executable check — not by a behavioural test | `REQ-A-<n>` |
+| **Architectural — constraint** | The code obeys a rule a command can decide: boundaries, dependency directions, surface, a performance budget | The code obeys the rule, decided by an executable check — not by a behavioural test | `REQ-A-C-<n>` |
+| **Architectural — judgement** | The code matches a structural position no predicate decides: where a seam sits, how responsibilities split, whether an abstraction earns its keep | A named ruling — rule, scope, the observation that would make it false — read against the code | `REQ-A-J-<n>` |
 
-The distinction exists because the two were previously conflated, and the conflation produced two symmetrical failures:
+The distinction between behavioural and architectural exists because the two were previously conflated, and
+the conflation produced two symmetrical failures. The split inside the architectural kind exists for the
+same reason one level down: a rule no command can decide was being written as a check, and the check — which
+asserts the clause's wording, not its truth — certified the architecture instead of testing it.
 
 - **Architecture written as behaviour.** "Behaviour unchanged after the refactor" is a *guard*, not an acceptance criterion. A migration accepted on that basis has no termination condition and nothing it can refuse; any structure passes.
 - **Behaviour written as architecture.** A feature whose only evidence is "the layers are respected" ships unverified behaviour behind a green structural report.
@@ -109,9 +113,16 @@ which is bounded by the size of the business surface — its rule count and its 
 | --- | --- | --- | --- |
 | **A — decision-table coverage** | Does the new behaviour agree with its table for every combination the decision depends on? | After construction is accepted | PTEST (one row per term, the other terms negated), NTEST (strength-`k` array under the negation constraint), `k`, the class partition, and the mutated-table control |
 | **B — behavioural guard** | Is behaviour preserved exactly? | Before and after a migration | Baseline frozen *before* the change; the same command rerun bit-identical |
-| **C — architecture check** | Does the code obey the structural rule? | For every `REQ-A` | Green before, green after, and **one injected violation must turn it red** |
+| **C — architecture check** | Does the code obey the structural rule? | For every `REQ-A-C` | Green before, green after, and **one injected violation must turn it red** |
 
 Shape C carries the epistemic weight that behavioural testing cannot: where a rule prohibits a shape rather than producing an output, no behavioural test can see it. The check is only accepted together with a demonstrated failure mode — a check that cannot go red is not a check.
+
+Shape C has a boundary, and the boundary is what decides `C` from `J`. A check can enumerate imports, count
+cycles, compare a public surface to a declared set, read a duration against a budget. It cannot decide
+whether a seam is in the place a maintainer would put it, or whether an abstraction repays its cost. Writing
+a script for the second kind produces a file that restates the clause and goes green forever, so a `J` is
+accepted by a reader who names the code walked and the arrangement that would have made the rule false, and
+the absence of a check is not held against it.
 
 ### 5.3 Two gates encode the direction of dependence
 
@@ -128,7 +139,7 @@ Four rules carry most of the regime's reliability:
 - **Count > 0.** Green without executed volume is unfinished work. Selecting zero cases and exiting zero is not a pass.
 - **A red that moves is a changed expectation, not a rerun.** The arrays are generated from the table, so a run is deterministic: the same rows, the same outcomes. If a failure stops reproducing without a diff, either the table changed or the implementation was edited — and re-running until green is how the second one hides.
 - **Completeness is auditable at review time.** Under sampling, "is this enough?" was an opinion; here it is an arithmetic check — recompute `k`, reconcile rows against terms, walk the `(operation × state)` matrix. A reviewer who cannot do that has been handed a claim, not evidence.
-- **The cut is audited by readers who did not write it.** A wrong scope or an undecidable acceptance criterion is invisible to the author of the cut, because the cut was made from the same understanding that produced the error, and it is expensive to the reader, because the mistake surfaces only after the work behind the task is sunk. `ceil(n/3)` read-only auditors therefore read the finished cut, three tasks each, and their findings are reproduced by the main agent before any of them is adopted.
+- **The cut is audited by readers who did not write it.** A wrong scope or an undecidable acceptance criterion is invisible to the author of the cut, because the cut was made from the same understanding that produced the error, and it is expensive to the reader, because the mistake surfaces only after the work behind the task is sunk. Read-only auditors therefore read the finished cut — one per seam boundary, with both sides in front of the same reader — and their findings are reproduced by the main agent before any of them is adopted.
 
 ### 5.5 What is deliberately absent
 
@@ -141,6 +152,10 @@ Four rules carry most of the regime's reliability:
 | Document linters | They score presence. Once presence is scored, the author optimises only the checkable half and ships a well-formed empty plan |
 | Numeric task quotas (`≤ 2 files`, `≤ 5 steps`) | Played up to as targets; a split produced that way costs more than a coarse one |
 | A final gate certifying the whole run | Invites "do it first, check later"; attribution belongs at the layer boundary |
+| A universal architecture check | A rule no predicate decides was forced into an executable check, so the check lagged the architecture and every relaxation of it needed an amendment. `REQ-A` now splits by what decides it: `C` by a command, `J` by a read |
+| Numeric group sizes (`≤3 tasks`, `ceil(n/3)`, `≤3 plans`) | A count is not a boundary. A review unit follows a flow or a module; the cut audit follows the seams; an archive batch follows a supersession chain. The numbers were played up to and read nothing |
+| Recorded hashes of contract files | The plan directory's own diff answers the same question with one command and leaves no bookkeeping behind |
+| Arrays committed beside the model | A committed array is a second copy of the table. The harness generates it and the model stays the only artefact |
 
 ---
 
@@ -182,7 +197,7 @@ The invariant underneath: **no role may silently rewrite another role's artifact
 ## 9. Open problems
 
 1. **Cross-flow and emergent behaviour.** Flow-level modelling bounds cost precisely because it does not model composition. Integration defects between flows are found by review and by production, not by the oracle.
-2. **Subjective properties.** Naming, layering intent, and whether a seam is in the right place remain review-only. Two reviewer types narrow the variance; they do not mechanise it.
+2. **Subjective properties.** Naming, layering intent, and whether a seam is in the right place remain review-only — as a class (`REQ-A-J`), not as a residue. Two reviewer types narrow the variance; they do not mechanise it, and a script written for a `J` would certify the clause rather than test it.
 3. **`k` and class calibration.** The class partition is a modelling judgement, and a partition with one class per variable is a sample wearing a table's name. No rule yet decides how finely a numeric domain must be cut.
 4. **The residual human role.** Defining business semantics, naming the refusal classes, and deciding whether a modelled invariant is the *right* invariant. Automation removes the typing; it does not remove the judgement.
 
@@ -232,5 +247,5 @@ older claim is one `git show` away, and the deletion commit names the decisions 
 
 ---
 
-*Applies to plugin `pdd` 1.11.0: `pdd:plan`, `pdd:decompose`, `pdd:implement`, `pdd:review`, `pdd:explain`, the
+*Applies to plugin `pdd` 1.15.0: `pdd:plan`, `pdd:decompose`, `pdd:implement`, `pdd:review`, `pdd:explain`, the
 companions `pdd:study` and `pdd:archive`.*

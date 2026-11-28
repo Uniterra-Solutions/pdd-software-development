@@ -1,7 +1,7 @@
 ---
 name: plan
 description: "Use when planning a change: writes a behaviour-first PRD."
-version: 2.1.0
+version: 2.2.0
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -31,12 +31,14 @@ external promises, and the trade-offs nobody can recover from the code.
 | Kind | Content | Acceptance object | Prefix |
 | --- | --- | --- | --- |
 | **Functional requirement** | Adds or changes one observable behaviour | The behaviour becomes falsifiable once modelled (flow, command, refusal, invariant) | `REQ-F-<flow>-<n>` |
-| **Architectural requirement** | Code obeys a structural rule; refactoring, module boundaries, performance | **The code obeys the architecture itself**, decided by an executable architecture check, not by a test | `REQ-A-<n>` |
+| **Architectural requirement — constraint** (`C`) | A structural rule a command can decide: dependency direction, cycles, public surface, a metric budget | The code obeys the rule, decided by a check that returns pass or fail | `REQ-A-C-<n>` |
+| **Architectural requirement — judgement** (`J`) | A structural position no predicate decides: where a seam sits, how responsibilities split, whether an abstraction earns its keep | A named ruling — the rule, its scope, the observation that would show it broken — read against the code | `REQ-A-J-<n>` |
 
 Performance work is normally architectural: only a structural change produces an order-of-magnitude gain,
 so its acceptance is "the metric enters its budget" **plus** "the structural rule that produced the
-improvement holds". A requirement that asks for both a new behaviour and a new structure splits into two —
-their acceptance objects differ, and merged together neither side gets verified.
+improvement holds". A metric budget is a `C`: a command decides it. A requirement that asks for both a new
+behaviour and a new structure splits into two — their acceptance objects differ, and merged together
+neither side gets verified.
 
 ## When to use
 
@@ -138,8 +140,8 @@ structure, because the structure is the deliverable):
   existing gate (marker lists are finite enumerations; they recognise only the names listed in them), so
   the duplication ships silently — while "one facility" is the entire value of this kind of change. Write
   down each shared component, what it owns, and which check answers the rule "spec files must not build
-  their own"; the one you leave out becomes a new `REQ-A` plus a construction task, and the cost is
-  reopening the contract.
+  their own" — or, where no predicate can answer it, which reader walks the code against it. The one you
+  leave out becomes a new `REQ-A` plus a construction task, and the cost is reopening the contract.
 
 **What a functional requirement contains**: which flow it belongs to, which commands it adds, which state
 or refusal class it changes.
@@ -159,17 +161,33 @@ must not do X" or "some metric must land at some value" is an architectural requ
 - **Failure appearance**: <who discovers what is wrong, and when, if this does not hold>
 ```
 
-**Architectural requirements**: `REQ-A-<n>`, one claim each, four lines. The last two lines are what
-separates this from a functional requirement — with no executable check, an architectural requirement is
-not acceptable.
+**Architectural requirements**: one claim each, four lines. The fourth line separates this from a
+functional requirement, and it takes one of two forms.
+
+A **constraint** (`REQ-A-C-<n>`) is acceptable only with a check that decides it:
 
 ```
-#### REQ-A-1 <the structural rule in one falsifiable sentence>
+#### REQ-A-C-1 <the structural rule in one falsifiable sentence>
 
 - **Scope**: <which modules, packages or symbols the rule quantifies over>
 - **Violation appearance**: <what a violation looks like in the tree, concretely>
-- **How it is checked**: <the executable check that returns pass or fail; naming the tool is allowed here, because the check is the acceptance mechanism, not an implementation detail>
+- **How it is checked**: <the command that returns pass or fail; naming the tool is allowed here, because the check is the acceptance mechanism, not an implementation detail>
 ```
+
+A **judgement** (`REQ-A-J-<n>`) is acceptable only with the observation that would show it broken. It is
+decided by a reader walking the code against the rule, and by nothing else:
+
+```
+#### REQ-A-J-1 <the structural position, in one falsifiable sentence>
+
+- **Scope**: <which modules, packages or symbols the rule quantifies over>
+- **Violation appearance**: <what a violation looks like in the tree, concretely>
+- **What would show it broken**: <the change or arrangement that would make the rule false, concretely>
+```
+
+The choice is not a preference. Where a command can decide the claim, writing it as a `J` throws away a
+mechanism; where no command can, writing it as a `C` produces a script that asserts the claim's wording and
+certifies nothing.
 
 One claim per requirement. Anything that needs two sentences is two requirements. A requirement every
 implementation would satisfy is not worth writing — delete it instead of padding the count with it.
@@ -228,8 +246,10 @@ plus a measurement command inside "how it is checked" and the error shape inside
   requirement may not accept "behaviour unchanged".** The latter is an equivalence check (a refactoring
   guard), not an acceptance criterion; mixing them yields a requirement that can be neither falsified nor
   rejected.
-- **An architectural requirement must be checkable.** Rule, scope, violation appearance and check — with
-  any one of the four missing it is an opinion, not a requirement.
+- **An architectural requirement must be decidable — by a command or by a ruling.** A `C` carries rule,
+  scope, violation appearance and check; with any one of the four missing it is an opinion. A `J` carries
+  rule, scope, violation appearance and the observation that would show it broken, and the absence of a
+  check is not a defect for it: a script that asserts a judgement certifies it instead of testing it.
 - **A performance requirement needs all three parts**: measurement method and baseline, target budget, and
   the structural change that produces the gain. A requirement that says only "faster" can be neither
   accepted nor rejected. The baseline is taken with the same instrument and the same command, as a median.
@@ -330,7 +350,8 @@ plus a measurement command inside "how it is checked" and the error shape inside
   derived when the flow is modelled, after the code exists.
 - **An architectural requirement written as a behavioural test.** "Behaviour unchanged after the refactor"
   is a guard, not an acceptance. An architectural requirement is accepted when the code obeys the
-  architecture — dependency directions, boundaries, surface, budget — and an executable check answers that.
+  architecture — dependency directions, boundaries, surface, budget. A `C` is answered by its check; a `J`
+  by a walk that names the code it read, and no check is required of it.
 - **A performance requirement with no baseline and no structure.** With no baseline there is no before, and
   with no structure nothing can be attributed to the after; what is left is "some optimisation was done".
 - **A refactor with no declared target.** With the target structure unwritten, the refactor has no
@@ -349,8 +370,8 @@ plus a measurement command inside "how it is checked" and the error shape inside
 - [ ] every requirement carries its kind: `REQ-F` traces to a decision-table row or state transition, or
       `REQ-A` carries rule, scope, violation appearance and check;
 - [ ] every functional requirement names the flow whose behaviour it changes;
-- [ ] every architectural requirement is decidable by an executable check, and no architectural
-      requirement rests on "behaviour unchanged" as its acceptance;
+- [ ] every architectural requirement is decidable — a `C` by its check, a `J` by the observation that
+      would show it broken — and none rests on "behaviour unchanged" as its acceptance;
 - [ ] every performance requirement carries a baseline measured with a named instrument, a budget, and the
       structural change that produces the difference;
 - [ ] the architecture section exists whenever any `REQ-A` exists, and every `REQ-A` traces to a rule in it;

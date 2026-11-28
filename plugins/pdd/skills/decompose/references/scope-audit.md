@@ -7,19 +7,20 @@ Why it exists: a wrongly cut task is invisible to its author (the cut was made f
 that produced the error) and expensive to its reader (the mistake surfaces during implementation, after the
 work behind it is sunk). A fresh reader with the class's acceptance criterion in hand catches it in minutes.
 
-## 1. Grouping arithmetic
+## 1. Grouping by seam
 
-- `n` = number of tasks in the register (gate nodes are not tasks and are not audited).
-- auditors = `ceil(n / 3)`, each auditing **at most three** tasks.
-- partition the register **contiguously in dispatch order**: wave by wave, id ascending within a wave.
-  Contiguity keeps both sides of every seam in front of one reader.
-- at each group boundary the auditor also reads the task files immediately before and after its slice
-  (read only) and reports a boundary defect when the seam across that boundary is wrong.
-- check the arithmetic before dispatch: the union of slices equals the register, no id appears twice. `n = 4`
-  gives two auditors (3 + 1), not one auditor and an unaudited remainder.
+- Build the boundary list first: every pair of tasks that shares a file, a flow, a gate or an observation.
+  Gate nodes are not tasks and are not audited, but a task hanging under a gate shares a boundary with it.
+- One auditor per boundary, with the tasks on both sides of it read together. A task on three boundaries is
+  read by three auditors, which is correct: it can break any of them.
+- Migrations, removals and the tasks carrying a `REQ-A-J` walk are audited unconditionally.
+- Construction tasks that share nothing are sampled: one auditor reads any of them, chosen by the main agent
+  and named in the ledger. The sample is reported as a sample.
+- Write the partition into the run ledger as actual ids (`A1: T1 T2` — seam: `guard.ts`; `A2: M1 R1` — seam:
+  the old path), so the coverage claim in the handoff report is a comparison, not an impression.
 
-Write the partition into the main agent's ledger for the run (`A1: T1 V1 V0`, `A2: M1 R1 V2`, …), so the
-coverage claim in the handoff report is a comparison, not an impression.
+The rule has no target number, and adding one would defeat it: an auditor assigned "three tasks" reads the
+seam if it happens to be inside the slice, and reports zero findings if it is not.
 
 ## 2. The brief
 
@@ -32,7 +33,7 @@ repo:        <repo path>                       ← read-only
 PRD:         <plan-dir>/PRD.md
 contract:    <plan-dir>/TASKS.md               ← DAG, register, trace matrix, waves
 task dir:    <plan-dir>/tasks/                 ← read any of it; audit only your slice
-your slice:  <ids, at most three>              ← the only tasks you audit
+your slice:  <ids>                             ← one seam, both sides of it
 neighbours:  <ids, read only>                  ← audit only the seam across the group boundary
 rules:       references/task-splitting.md, references/ownership-rules.md,
              references/task-<class>.md       ← read-only, the criterion for each class
@@ -42,8 +43,9 @@ prohibit:    editing any file; re-cutting; inventing tasks; proposing a differen
 report:      the table in §4, raw output only; if a slice is clean say so in one line
 ```
 
-`test -f` each path before dispatch, and record the hash of each task file in the slice. A task file whose
-hash changed during the audit was edited by someone, and the finding no longer describes what is on disk.
+`test -f` each path before dispatch. If a task file changes while the audit runs, the finding may describe a
+version that no longer exists — the main agent reproduces every finding against the file on disk anyway, so
+that is where the check belongs, not in a recorded hash.
 
 ## 3. The three questions
 

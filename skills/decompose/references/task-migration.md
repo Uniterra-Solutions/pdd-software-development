@@ -11,9 +11,9 @@
 ## Prerequisites (all required)
 
 1. **Oracle present** — the existing suite is sufficient to decide, or a previous verification task has already established a model / baseline. A migration without an oracle must not be dispatched; that is blind editing. If there is none, spend one verification task first to buy an oracle; that is usually cheaper than the migration itself.
-- **Architecture check present (`REQ-A`)** — if this migration serves an architecture requirement, the executable check for that requirement must already exist and be all green. That check is this task's acceptance; the behavioural oracle is only a guard.
-2. **Retention list** — the flows, behaviours and structural constraints this relocation must retain (dependency direction, export surface, execution-time budget), listed one by one. Writing "behaviour unchanged" amounts to writing nothing.
-3. **Slices and checkpoints** — each step should be independently green; if any step is not green, stop and
+2. **Acceptance object named** — if this migration serves a `REQ-A-C`, the executable check for that rule must already exist and be all green, and it is the task's acceptance; the behavioural oracle is only a guard. If it serves a `REQ-A-J`, the acceptance is a walk recorded in this task's own report: which files were read, against which clause, and the arrangement that would have made the rule false. No task is opened to write that walk.
+3. **Retention list** — the flows, behaviours and structural constraints this relocation must retain (dependency direction, export surface, execution-time budget), listed one by one. Writing "behaviour unchanged" amounts to writing nothing.
+4. **Slices and checkpoints** — each step should be independently green; if any step is not green, stop and
    do not stack on top of it. The steps that are green are committed as they pass, so a failed run resumes
    after them instead of from the baseline; slices whose owned files are disjoint may be dispatched in the
    same layer.
@@ -43,7 +43,7 @@ Performance improvement almost always belongs to architecture requirements: only
 
 ## Report on completion
 
-- The pass/fail of the architecture check after the change, and the `REQ-A` it decides.
+- For a `REQ-A-C`: the pass/fail of its check after the change. For a `REQ-A-J`: the walk — files read, clause, and what would have made it false.
 - Evidence for each item of the retention list: which oracle shows it unchanged.
 - Performance cases: baseline, budget, measured value, same instrument and same command.
 - Structural contrast: source set → target set.
@@ -53,5 +53,6 @@ Performance improvement almost always belongs to architecture requirements: only
 ## Failure shapes
 
 - **Starting work without an oracle** → after the change you can only say "it looks the same".
-- **Moving files and changing behaviour in the same task** → the difference cannot be attributed, and no rollback point exists.
+- **Moving files and changing behaviour in the same task** → the difference cannot be attributed, and no
+  checkpoint tells the next run where to resume.
 - **The old path is kept forever** → two structures coexist long term, which is more expensive than not changing at all.

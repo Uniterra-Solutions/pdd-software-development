@@ -64,18 +64,18 @@ Two cheap habits that pay for themselves:
 
 ## 4. When the survey is done
 
-"Done" is not "I have read enough". It is a set of counts that either match or are explained:
+"Done" is not "I have read enough", and it is not a count. It is the point where the next file stops
+producing rows that a caller can observe:
 
-- [ ] every **route / exported handler / bin target / subscription** has at least one row, including its default;
-- [ ] every **variant of the deciding enum** is either a row or in the excluded list with a reason;
-- [ ] every **field of the config struct that is read in this directory** appears in some row's trigger, or is
-      excluded as non-observable;
-- [ ] every **error variant on the public path** maps to a row (that is where the rejection branches come from);
-- [ ] every **`match`/`switch` arm on the public path** is accounted for, one way or the other;
-- [ ] each pass in §2 was run, and each file you skipped was skipped for a stated reason.
+- every **route / exported handler / bin target / subscription** you found has a row, including its default;
+- every **variant of the deciding enum** is either a row or in the excluded list with a reason;
+- every **error variant on the public path** maps to a row — that is where the rejection branches come from;
+- each pass in §2 was run, and each file you skipped was skipped for a stated reason.
 
-When those six hold, more reading adds prose, not rows. Stop, write, and spend the remaining effort on the
-trigger quotes — a table whose predicates are copied verbatim is worth more than one with twice the rows.
+A config field that is read but changes nothing a caller sees is excluded, not forced into a row: the table's
+unit is the observable decision, and padding it with unobservable reads is how a fifty-row inventory becomes
+unusable. When more reading adds prose rather than rows, stop and spend the remaining effort on the trigger
+quotes — a table whose predicates are copied verbatim is worth more than one with twice the rows.
 
 ## 5. Anti-patterns that cost the most time
 

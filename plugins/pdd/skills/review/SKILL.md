@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Use when a finished plan needs an independent verdict."
-version: 2.4.0
+version: 2.5.0
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -67,9 +67,9 @@ which do not (`REQ-A`, a migration's structural choices, tidying work).
 
 ### 2. Write a review DAG
 
-**Scope cap: at most 3 tasks per review agent.** Not a quota but a ceiling: findings must be attributable to
-a specific task, and 3 tasks' owned sets still fit in one subagent's context. Beyond that, split the unit —
-never compress the brief.
+**A unit is one flow or one module.** Findings must be attributable to a specific task, and a unit spanning
+unrelated seams turns that attribution into a guess. The boundary is in the code, not a count of tasks: a
+unit holding five tasks of one flow is fine; a unit holding two flows is not.
 
 **Two hard partitioning rules**:
 
@@ -169,11 +169,13 @@ short, use waves, but wave order obeys the DAG's partial order.
 | Functional | pass | every in-scope flow has its decision tables transcribed, `k` declared and recomputable, both arrays reconciled, and no row contradicts the table |
 | | pass with findings | failing rows, hollow arrays, or an over-claimed `k` exist, at acceptable severity |
 | | fail | one counterexample breaks some `REQ-F` |
-| Architectural | pass | every `REQ-A` has a C check, the check bites, the code obeys |
-| | pass with findings | the check exists and bites, but there are local violations or uncovered scope |
-| | fail | a `REQ-A` has no check, or the code violates the rule it declares |
+| Architectural | pass | every `REQ-A-C` has a check that bites and the code obeys it; every `REQ-A-J` has a clause, a walk covering its scope, and code that matches |
+| | pass with findings | the mechanism exists and bites, but there are local violations or uncovered scope |
+| | fail | a `REQ-A-C` has no check, a `REQ-A-J` has no clause or no walk, or the code violates the rule it declares |
 
-The whole is not an average: any axis failing means the whole fails.
+The whole is not an average: any axis failing means the whole fails. A `REQ-A-J` is accepted by a walk,
+so its verdict carries the words **judged, not checked** beside it — the axis verdict is still pass or
+fail, and the qualifier stops a reader from taking a reader's judgement for a machine's verdict.
 
 ### Report format
 
@@ -194,6 +196,11 @@ edits no plan.
 
 - **Reviewing only the diff.** Defects live in callers, shared state and lifetimes; follow the production call
   chain and read the other side.
+- **Reverting your own verification mutation with `git checkout --`.** A test-construction unit's fix is
+  usually *uncommitted* in its worktree, so `git checkout -- <file>` after the red leg restores that file from
+  HEAD and silently destroys the fix you still have to merge: the tests stay, the production change vanishes,
+  and the next gate run reports failures that look like a bad merge. Copy the file aside first
+  (`cp f /tmp/f`) and restore from the copy; commit anything you intend to keep before mutating it.
 - **Treating the PRD as complete.** It may miss a refusal, a transition, a boundary; finding the missing one
   is the review's job.
 - **Letting a code-reading reviewer write tests, or a test-construction reviewer edit production code.** The
@@ -222,7 +229,8 @@ edits no plan.
 > `skill_view("pdd:report", "references/gate-discipline.md")`.
 
 - [ ] the main agent read the PRD and every task file, leaving a task × class × owned × `REQ` table;
-- [ ] a review DAG exists, and every unit has a type, a scope (≤3 tasks), its questions and an output path;
+- [ ] a review DAG exists, and every unit has a type, a scope (one flow or one module), its questions and an
+      output path;
 - [ ] every unit's task `Class`es belong to one group (behaviour/structure), and the reviewer type is looked
       up from `Class` (not chosen by preference, with no "when unsure, dispatch code-reading" exceptions);
 - [ ] every brief pasted the two paths (`tasks/` directory, the type's normative file), and each was

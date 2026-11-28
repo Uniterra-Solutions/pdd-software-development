@@ -1,7 +1,7 @@
 ---
 name: visualize
 description: "Use when the notes' summary must become diagrams."
-version: 1.0.0
+version: 1.0.1
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -114,11 +114,17 @@ Four rules that keep the picture honest:
 ### 1.4 Render, look, then deliver
 
 ```bash
+# Flags differ between mermaid-cli major versions. Run `npx -y @mermaid-js/mermaid-cli --help`
+# before the first render of a session: v11/v12 take `--size <px>` and `-s <scale>`; `-w`/`--width`
+# is rejected as an unknown option and the PNG is silently not written.
 for f in <plan-dir>/notes/diagrams/*.mmd; do
-  npx -y @mermaid-js/mermaid-cli -i "$f" -o "${f%.mmd}.png" -b white -w 1600
+  npx -y @mermaid-js/mermaid-cli -i "$f" -o "${f%.mmd}.png" -b white --size 1600 -s 2
   npx -y @mermaid-js/mermaid-cli -i "$f" -o "${f%.mmd}.svg" -b white
 done
 ```
+
+The command above was last run against the CLI as installed on 2026-11-27; a flag the CLI rejects is a
+stale instruction in this file, not a diagram error — fix this block, not the `.mmd`.
 
 Every `.mmd` gets a `.png` (white background, double width) beside a `.svg`. A file whose `%% source:`
 header is missing is skipped and reported; a loop that wrote no output is a failure, never a pass with a

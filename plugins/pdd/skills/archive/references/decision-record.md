@@ -13,7 +13,7 @@ test is the **rejected alternative**: if nothing was rejected, nothing was decid
 | an acceptance criterion replaced, or a gate added/removed | a test added under an existing criterion |
 | a scope deleted from the plan, with its replacement | scope deferred to "later" with no successor |
 | a pricing, governance or policy position reversed | a position restated unchanged in a new document |
-| an architecture rule declared (`REQ-A`) with a check that enforces it | an aspiration nobody checks — a timeline fact |
+| an architecture constraint declared (`REQ-A-C`) with a check that enforces it | an aspiration nobody checks — a timeline fact |
 
 Two consequences worth stating, because they are where the register bloats:
 
@@ -35,7 +35,7 @@ era header. It cannot be seen by reading the row; it shows up only when a block 
 Two rules:
 
 - cut each block at `\n### ` **or** at `\n## ` — whichever comes first — before parsing fields;
-- after writing the era files, assert that no `###` block contains `before`, `after` or `driven by`, and that exactly
+- after writing the era files, read back that no `###` block contains `before`, `after` or `driven by`, and that exactly
   one `date` appears per block. That check is three lines and it catches the whole class.
 
 ## 2. The record
@@ -64,7 +64,7 @@ Field rules:
 | Field | Rule |
 | --- | --- |
 | `id` | `D001`, stable forever. Re-runs append; they never renumber. |
-| `subject` | a short slug naming *what* was decided (`retry-cap`, `task-classification`). Two **accepted** rows may never share a subject — that is exactly the conflict rule in §4, and the checker enforces it. |
+| `subject` | a short slug naming *what* was decided (`retry-cap`, `task-classification`). Two **accepted** rows may never share a subject — that is exactly the conflict rule in §4, and the main agent checks it when the register is read against the graph. |
 | `date` | from the file if it states one, else the plan's `last_commit` date, else `undated`. Never a guess. |
 | `status` | `accepted` (still governs) or `superseded` (a later record replaces it; name it in `superseded by`) or `unknown` (the plan asserts a choice, the current code disagrees, and nothing records the reversal). There is no `contested` status: a conflict is resolved, not preserved — §4. |
 | `decided` | one sentence, present tense, about the project — not about the document |
@@ -85,7 +85,7 @@ The per-record blocks are the evidence; the register is the index a reader scans
 
 - **one row per subject**, and the row is the newest claim (§4). A superseded claim is `supersedes:` text inside
   the newest row's `rejected`/`because` field, not a second row.
-- **`because (quoted)` must contain quotation marks** and a `path:line` (or a commit sha). The checker accepts
+- **`because (quoted)` must contain quotation marks** and a `path:line` (or a commit sha). The main agent accepts
   neither a paraphrase nor an empty cell.
 - **`evidence`** is the `path:line` inside the plan; **`source`** is the plan path; **`commit`** is what still
   resolves after the plan is deleted. All three are required, because they fail in different ways: a wrong line,

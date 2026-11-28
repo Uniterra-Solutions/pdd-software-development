@@ -44,3 +44,9 @@ AP-009 的紀錄是本 repo 的 issue `#4`（連同 `tidy-up-your-thoughts#1` �
 | id | title | shape | class of fix | date | report | state |
 | --- | --- | --- | --- | --- | --- | --- |
 | AP-012 | 文件裡的指令當成已驗證的指令 | 誤導性規則 | 資訊改進 | 2026-11-27 | `2026-11-27-stale-render-command.md` | active |
+
+## AP-013（2026-11-29）
+
+| id | title | shape | class of fix | date | report | state |
+| --- | --- | --- | --- | --- | --- | --- |
+| AP-013 | 用檢查代替判斷 | 誤導性規則 | 流程改進 | 2026-11-29 | `2026-11-29-check-for-a-judgement.md` | active |

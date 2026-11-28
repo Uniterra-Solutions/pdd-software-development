@@ -1,7 +1,7 @@
 ---
 name: decompose
 description: "Use when a PRD must become typed, dispatched tasks."
-version: 6.0.0
+version: 7.0.0
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -20,7 +20,7 @@ acceptance.
 | Class | Definition | Deliverable | Authoring rules |
 | --- | --- | --- | --- |
 | **construction** | Adds an observable behaviour that did not exist | The new behaviour is usable | `references/task-construction.md` |
-| **verification** | Models and falsifies; runs the same oracle before and after; or turns a structural rule into an executable check | Model, baseline, architecture check, comparison result | `references/task-verification.md` |
+| **verification** | Models and falsifies; runs the same oracle before and after; or turns a structural constraint into an executable check | Model, baseline, architecture check, comparison result | `references/task-verification.md` |
 | **migration** | Moves production code, tests and docs without changing behaviour | The new structure is in, the old structure is gone | `references/task-migration.md` |
 | **removal** | Makes production code, tests, docs, a flag or a dependency disappear | Something does not exist | `references/task-removal.md` |
 
@@ -33,7 +33,8 @@ Requirements come in two kinds, and the task class is derived from the requireme
 | Requirement | Acceptance object | Tasks |
 | --- | --- | --- |
 | **`REQ-F` functional requirement** | The behaviour becomes falsifiable once modelled | construction + verification A (modelling) |
-| **`REQ-A` architectural requirement** | The code obeys §5's architecture | migration/removal + verification C (architecture check); **if the rule's deliverable is a new structure (a new shared module, a new seam), that structure is owned by a construction task, and acceptance is still answered by the C check** |
+| **`REQ-A-C` constraint** | The code obeys §5's stated rule, decided by a command | migration/removal + verification C (architecture check); **if the rule's deliverable is a new structure (a new shared module, a new seam), that structure is owned by a construction task, and acceptance is still answered by the C check** |
+| **`REQ-A-J` judgement** | The code matches a structural position no predicate decides | migration/removal, accepted by a recorded walk against the rule — **no C task**; the walk names the files read and the arrangement that would make the rule false |
 
 The parenthesis in the third column is the real boundary of the classification: `REQ-A` decides the
 **acceptance object** (the code obeys the architecture), not the action. An architectural requirement
@@ -51,7 +52,9 @@ acceptance is "the metric enters its budget" plus "the structural rule that prod
 holds", answered by a C-shaped check rather than by a behavioural test.
 
 Verification therefore has three shapes: **A modelling**, **B behavioural guard (baseline → change → rerun
-unchanged)** and **C architecture check (rule becomes pass/fail)**.
+unchanged)** and **C architecture check (rule becomes pass/fail)**. A `REQ-A-J` adds none of them: it is
+accepted by the walk its migration task's report carries, read by the dispatcher and, when the user asks
+for one, by `pdd:review`.
 
 **There are no numeric quotas.** Task size is a judgement, not a threshold: small enough that one subagent
 finishes it in one pass and, on failure, can be named as the culprit; large enough to need two seams to
@@ -133,7 +136,7 @@ facilities through one entry point only"), and add one construction task (the ne
 The evidence for enabling it quotes `file:line`: where the old files' local `sink()` / fake transport
 sits.
 
-**The exception for an old rule that is "already violated today".** If the `REQ-A`'s current-state column
+**The exception for an old rule that is "already violated today".** If a `REQ-A-C`'s current-state column
 says "this is being violated right now" (27 zero-reference exports, 4 duplicated parsers), that check
 **cannot be all green before the change**. Write the C task's two phases into the task file: phase one
 accepts "the hit set equals the frozen violation list" (or "must not grow past the baseline"), phase two
@@ -207,11 +210,11 @@ A gate node has no owner and no files; it draws the ordering rule into the graph
 it. Derive the waves: `depth(n) = 1 + max(depth(parents))`, roots in wave 1; recompute after every edge
 change.
 
-**The register's dependency column writes every id out.** A range like `V02`–`V06` is ambiguous to readers
-and to programs alike (a parser sees two ids), and the register and the DAG must be equal task by task —
-write all five ids so a program can compare them. Reconciliation method: parse the DAG's edges into parent
-sets, parse the register's dependency column into id sets, compare task by task, and recompute the waves
-from the edges to check them against the hand-written wave table.
+**The register's dependency column writes every id out.** A range like `V02`–`V06` is ambiguous: a reader who
+wants to know whether `V04` is a parent cannot tell, and neither can anyone checking the graph. Write all
+five ids. Reconciliation is a read, not a program: take each task's row, find its node in the DAG, and
+compare the parents; then recompute the waves from the edges and check them against the hand-written table.
+Both fit on one screen, and a disagreement is visible.
 
 ### 7. Dispatch
 
@@ -224,8 +227,10 @@ success is not acceptance.
 - **model gate**: A-class verification is dispatched only after every construction task it covers has been
   accepted.
 - **guard gate**: two things must be in place before the change — the B-class behavioural baseline has run
-  and is frozen (read-only), and the C-class architecture check exists and is all green. After the change
-  both rerun with the same command: behaviour compared bit for bit, architecture check still passing.
+  and is frozen (read-only), and, where the plan carries a `REQ-A-C`, the C-class check exists and is all
+  green. After the change both rerun with the same command: behaviour compared bit for bit, and the C check
+  still passing. A plan whose only architectural requirement is a `J` closes this gate on the baseline
+  alone, and its architectural acceptance is the walk in the migration's report.
 - **The C-class check table is owned by the verification task, not by the migration task.** A migration
   task that needs to edit a check currently judging it is granting itself an exemption: that needs a dated
   amendment first, ruled on by the main agent.
@@ -234,18 +239,20 @@ success is not acceptance.
 trace and the seed, and the main agent opens a construction or migration task; that task re-enters the
 production side, and the gate closes again on the affected flows.
 
-### 8. Audit the cut (one auditor per three tasks)
+### 8. Audit the cut (one auditor per seam)
 
 A cut reads plausibly and still fails on contact: a scope that is not minimal, an acceptance criterion
 nobody can decide, two tasks owning one file. Its author cannot see that, because the cut was written out
 of the same understanding that produced the error. So the finished cut is audited by fresh readers before
 handoff, and the audit costs a fraction of one wrongly dispatched task.
 
-**Grouping is one subagent per three tasks**: with `n = |register|`, that is `ceil(n/3)` auditors, the
-register partitioned into contiguous groups in dispatch order (wave by wave, id ascending), at most three
-tasks each. Contiguous grouping keeps both sides of a seam in front of the same reader; at every group boundary
-the auditor also reads the neighbouring task files (read only) and reports a defect if the seam across the
-boundary is wrong. Four tasks in one group is not a group — split it and dispatch a fourth auditor.
+**Grouping follows the seams, not a count.** One auditor per boundary: every pair of tasks that shares a
+file, a flow, a gate or an observation is read by one auditor, with the tasks on both sides of that boundary
+in front of the same reader. Migrations, removals and the tasks carrying a `REQ-A-J` walk are audited
+whatever their group; construction tasks that touch nothing shared are sampled — one auditor, any of them,
+chosen by a reader who did not write the cut. The partition is written into the run ledger as actual ids, so
+the coverage claim is a comparison. "One auditor per three tasks" reads a seam only if the seam happens to
+fall inside a slice; following the seams cannot miss one.
 
 **The auditor is read-only and cannot rewrite the plan.** Its brief hands it paths (`PRD.md`, `TASKS.md`,
 the `tasks/` directory, its own slice of ids, the class authoring files) and asks three questions per task:
@@ -261,8 +268,8 @@ the `tasks/` directory, its own slice of ids, the class authoring files) and ask
 - **boundary** — are the declared dependencies sufficient and pointing the right way? is a shared file owned
   by nobody or by two people? does one seam straddle two tasks, so that neither can be accepted alone?
 
-Brief, grouping arithmetic and the finding table are in `references/scope-audit.md`. A slice with no finding
-reports "three tasks read, zero findings" — never a summary of the plan, and never silence.
+Brief, grouping rule and the finding table are in `references/scope-audit.md`. A slice with no finding
+reports "T04 T05 V01 read — 0 findings" — never a summary of the plan, and never silence.
 
 **An audit is a report, not a rewrite.** A finding names the task id, the clause it violates, the evidence
 (the quoted sentence, or `file:line` in the repo), and the smallest fix. An auditor with write access
@@ -291,16 +298,16 @@ Checks (read by the main agent):
 - [ ] every removal names its replacement and the evidence that references reached zero, and its tests die
       with it;
 - [ ] every flow has exactly one model and one harness entry;
-- [ ] every `REQ-A` has a C-class verification task holding its check, and that check was all green before
-      the migration;
+- [ ] every `REQ-A-C` has a C-class verification task holding its check, and that check was all green
+      before the migration; every `REQ-A-J` names the walk that accepts it, and the walk is in the report;
 - [ ] no task changes both a structure and the check that judges it;
 - [ ] the DAG has no cycles, no orphans and no ownerless gates, and both the model gate and the guard gate
       (behavioural baseline + architecture check) are drawn;
 - [ ] every surface the plan claims to deliver is produced by some construction task's purpose or owned
       files;
-- [ ] every task was read by an auditor that did not write it, `ceil(n/3)` auditors covered the whole
-      register, every seam boundary fell inside some auditor's slice, and each finding is either adopted by
-      a dated amendment or rejected with its reason recorded;
+- [ ] every task was read by an auditor that did not write it, every seam boundary was read from both sides
+      by one reader, the sampled construction tasks are named, and each finding is either adopted by a dated
+      amendment or rejected with its reason recorded;
 - [ ] reading one task file alone is enough to start work.
 
 ## Decision rules
@@ -393,9 +400,9 @@ remodelled.
   construction task (the test-bench module) so all six take their samples through it. Existing convergence
   gates cannot catch this: their marker lists are finite enumerations, and a newly invented set of names is
   not on them.
-- **An architecture check written as "all green before the change" for a rule that is already violated
-  today.** The guard gate can never close from day one, so either someone relaxes the check or the whole
-  batch stalls → make it two phases (freeze the violation list → empty set) and give the list's upkeep to
+- **A `REQ-A-C` check written as "all green before the change" for a rule that is already violated today.**
+  The guard gate can never close from day one, so either someone relaxes the check or the whole batch
+  stalls → make it two phases (freeze the violation list → empty set) and give the list's upkeep to
   the main agent.
 - **Artifacts landing where a gate enumerates them.** A new check script and a frozen baseline
   (transcript, duration, violation list) dropped into a directory that has an existing count or list
@@ -403,8 +410,8 @@ remodelled.
   `grep -rn 'readdir' <the scanning side>` to find which directories are enumerated and which are not; a
   directory nobody enumerates is where the new artifact belongs.
 - **The cut audited by its author.** The person who wrote the split reads it back as confirmation, finds
-  the wording satisfying and the seams intended → a fresh auditor per three tasks, reading the PRD first and
-  the task file second, with the acceptance criterion of the class in hand.
+  the wording satisfying and the seams intended → a fresh auditor per seam boundary, reading the PRD first
+  and the task file second, with the acceptance criterion of the class in hand.
 - **An auditor handed write access.** It re-cuts the plan to its own taste, every id the register, the DAG
   and the trace matrix are indexed by moves, and the audit's findings and the rewrite become
   indistinguishable → the auditor reports; the main agent amends.
@@ -453,8 +460,8 @@ remodelled.
 - `references/task-splitting.md` — normative splitting criteria: attributability, coupling exceptions,
   signals, coherence, probing the edges, ownership.
 - `references/testing-methodology.md` — the testing regime: one decision table per operation,
-   exhaustively covered to `k` by a positive array and a constrained covering array, with class
-   partitions and gates. The only place testing is specified.
+   covered to `k` by a positive array and a constrained covering array where the table is dense or this
+   plan changes a rule, with class partitions and gates. The only place testing is specified.
 - `references/atomic-task.md` — worked examples of splitting, shapes that must not be split, fragmentation
   counters.
 - `references/ownership-rules.md` — one writer per file, with the four classes' boundaries and the

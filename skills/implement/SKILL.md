@@ -1,7 +1,7 @@
 ---
 name: implement
 description: "Use when a plan must be built: a TASKS.md DAG, or one PRD flow with no tasks."
-version: 3.0.1
+version: 3.1.0
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -83,8 +83,9 @@ run and returns to `pdd:decompose`, it is never patched in place.
 - The repo, and the real entry point the requirement's observation runs through.
 - No `TASKS.md`. If one appears mid-run it wins: stop and execute it as Workflow A.
 
-The PRD is read-only, its hash recorded before the first dispatch: a requirement edited by the subagent
-that then satisfies it is indistinguishable from a satisfied plan until someone diffs the plan.
+The PRD is read-only, and the plan directory's own diff is the proof: `git diff --stat -- <plan-dir>` must
+be empty at acceptance. A requirement edited by the subagent that then satisfies it is only invisible until
+the plan is diffed, which costs one command.
 
 ## Workflow A — the scheduled DAG (`TASKS.md` exists)
 
@@ -131,8 +132,7 @@ One `delegate_task` per ready layer. The brief's shape and its rationale are in
   you changed, run only the tests related to your change plus your own acceptance tests, write only owned
   files, follow the repo's naming conventions;
 - an opening report of one line from its task file (the purpose, for instance) as evidence that it opened
-  the right file; `test -f` every path before dispatch; record the task file's hash and compare it at
-  acceptance to prove it was not edited;
+  the right file; `test -f` every path before dispatch;
 - the exact list of files it may create, modify or delete, and nothing else;
 - prohibitions: editing the PRD or `TASKS.md`, touching a sibling task's files, weakening or deleting
   existing tests, adding dependencies, running the full suite, building the whole workspace, commit, push;
@@ -170,29 +170,25 @@ criteria.
 | Class | Acceptance | What the dispatcher looks at |
 | --- | --- | --- |
 | **construction** | the purpose is observable from the real entry point; delta ⊆ owned; the affected existing suites and the typecheck still green | trigger the real entry point itself; the suite summary and the typecheck count |
-| **verification A** | the model exists; the property ran within budget; counterexamples are shrunk and pinned | trace, seed, minimal sequence, coverage reading |
+| **verification A** | the reference model exists, `k` is declared and recomputable, both arrays reconcile against the terms, and every row's expectation is a named class | `k`, both array sizes, the failing row verbatim, and the `(operation × state)` cells reached |
 | **verification B** | the baseline was frozen **before** the change; after the change the same command reruns and the output is bit-identical | both outputs and the comparison |
 | **verification C** | the check is all green before the change and still green after; injecting one violation must turn it red | two passes plus one record of a deliberate red |
 | **migration** | every retention-list item has evidence; source set → target set matches; the old path is removed or has an expiry condition | oracle output plus the structural comparison |
+| **migration serving a `REQ-A-J`** | the walk — files read, the clause, and the arrangement that would have made the rule false — with the retention list still evidenced | the walk, read against the rule's scope |
 | **removal** | the raw output of the absence proof (zero references, compile passes, no node left in the dependency graph); the tests that die with it are deleted | the command output |
 
 Common principles:
 
 - **delta ⊆ owned.** Touching another file breaks the contract: send it back to the same owner. lockfile,
   build products and caches are byproducts — record them and move on.
-- **count > 0.** Any "green" needs real executed volume; selecting zero cases and exiting 0 is not having
-  run, it is not green.
+- **Every green reports its executed volume.** A count is not a threshold to clear: zero selected cases means
+  the run did not happen, and a report carries the numbers either way.
 - **Existing oracles may not be weakened.** If a task invalidates an existing assertion, it must update or
   delete that assertion in the same task and list it; not listing it is a defect.
-- **For a flaky red, measure the trigger rate first, do not just rerun.** A property that goes red once every
-  few dozen runs is usually drawing a rare value class, not an environment problem. Sample 20k runs to
-  compute P(hitting the trigger set) × draws per case: a measured 0.055% per sample means about 1.4% per
-  25-draw run, and ten all-green runs at 1.4% have an 87% chance of merely not having drawn it — so "it
-  passed on the rerun" is not acceptance. Send it back to the same owner with the mechanism, the
-  counterexample and the command; acceptance requires **N random seeds (≥20) all green plus the fixed seed
-   green**, and the fix must narrow the value domain or pin the triggering value, not raise `numRuns`.
-   Where the suite is a decision-table array the failure is deterministic: the fix corrects the row or
-   the class partition, and a rerun that comes back green with no diff is a changed expectation.
+- **A red that stops reproducing without a diff is a changed expectation, not a rerun.** The arrays are
+  generated from the table, so a run is deterministic: the same rows, the same outcomes. A failure that
+  disappears with nothing changed means the table moved or the expectation was edited — send it back to
+  the same owner with the failing row, and rerun only after the row or the class partition has changed.
 - **Rerun any "measured X" in a report yourself.** A subagent will write a wrong measurement into a
   deliverable's file header or comment — for instance, claiming `fc.string({unit:'binary'})` produced 168 of
   200 lone surrogate pairs when the true value is 0 (it counted valid pairs), with its tests all green.
@@ -309,9 +305,9 @@ Decided by reading the PRD, not by estimating effort. All five must hold:
 | # | Clause | What fails it |
 | --- | --- | --- |
 | 1 | one flow — §4 has exactly one `F<n>`, and every requirement in scope carries its prefix | a second flow, even one sharing files; a requirement with no flow |
-| 2 | no architectural requirement — §6.2 absent or empty | any `REQ-A`, whose acceptance is a check over a wider scope |
+| 2 | no `REQ-A-C` — §6.2 carries no `C` | any `REQ-A-C`, whose acceptance is a check over a wider scope. A `REQ-A-J` is admissible only because clause 5 already forbids the migration that would carry it |
 | 3 | no prerequisite evidence — nothing needs a model or a frozen baseline before the change | an acceptance that exists only after the code does |
-| 4 | one layer, files enumerable now, at most three disjoint groups | paths discovered only by making the change; groups that are not file-disjoint |
+| 4 | one layer, files enumerable now, every group file-disjoint | paths discovered only by making the change; groups that are not file-disjoint |
 | 5 | no migration, no removal | a schema or data migration, a retired symbol, a dropped dependency |
 
 **A failed clause ends the workflow there.** Report the clause, quote the PRD sentence that fails it, and
@@ -331,8 +327,8 @@ because two slices cannot both own a path; a type, config key or registration en
 behaviour that needs it; order only where an observation needs the earlier result, since B has no gates to
 hold a slice back and an ordering costs a whole batch.
 
-Cap at three. A fourth disjoint group is the first sign clause 4 was optimistic: re-read the entry test
-rather than dispatching it.
+A group that cannot be enumerated before dispatch is the first sign clause 4 was optimistic: re-read the
+entry test rather than dispatching it.
 
 One row per slice, written into the run ledger before dispatch and kept out of the repo: slice id, the
 `REQ-F` ids it serves, the exact owned paths, the observation command, the worktree and its baseline
@@ -368,11 +364,11 @@ layer; end the turn and handle the completion notices in batch.
 | --- | --- |
 | requirement observed | the row's command, run from the real entry point, produces what the PRD's "Where it is visible" names |
 | delta ⊆ owned | the diff touches only the row's paths; lockfiles and build output are byproducts, recorded |
-| count > 0 | the observation executed something; selecting zero cases and exiting 0 has not run |
+| executed volume | the observation ran real cases and reports the count; zero selected cases means it did not run |
 | no weakened oracle | an assertion the change invalidates is updated or deleted by the same slice, and listed |
 | measurements reproduced | any "measured X" is rerun by the dispatcher before it lands in code, docs or a commit |
 
-**An acceptance that needs a model, a frozen baseline or a checker is not B's**, it is A's: stop and
+**An acceptance that needs a model, a frozen baseline or a C-class check is not B's**, it is A's: stop and
 promote rather than substituting "the tests pass" for an observation nobody made.
 
 Then Workflow A §5 verbatim — merge into the recorded branch, verify in the main tree, remove the worktree — with one
@@ -392,8 +388,8 @@ in scope marked covered or not covered** (a requirement with no slice is a gap, 
 coverage); and any promotion, with the observation that forced it.
 
 **A run that stops being simple is promoted, not stretched.** Any of these ends dispatching and hands back
-to `pdd:decompose`: a second flow or a `REQ-A` turns out to be in scope; the change needs a model, a
-baseline or a checker before it can be accepted; a fourth disjoint slice appears or the owned sets stop
+to `pdd:decompose`: a second flow or a `REQ-A-C` turns out to be in scope; the change needs a model, a
+baseline or a C-class check before it can be accepted; a fourth disjoint slice appears or the owned sets stop
 being disjoint; an accepted delta breaks a sibling's observation, so the slices were ordered dependencies;
 a migration or removal is discovered inside what looked like construction.
 
@@ -414,8 +410,9 @@ In A, the dispatcher only **enforces** gates; it does not re-judge whether a gat
 
 - **model gate** unmet (the construction tasks it covers are not all accepted) → do not dispatch A-class
   verification.
-- **guard gate** unmet (the B-class baseline is not frozen, or the C-class check is not all green) → do not
-  dispatch migration or removal.
+- **guard gate** unmet (the B-class baseline is not frozen, or a `REQ-A-C` in scope has no all-green check)
+  → do not dispatch migration or removal. A `REQ-A-J` asks nothing of this gate: its acceptance is the walk
+  in the migration's report, and the dispatcher reads that walk before accepting.
 - A migration task that wants to edit the check judging it → refuse, report, require a dated amendment.
 - **A C check that is already violated on the day it lands starts in two phases.** Phase one accepts "the
   hit set equals the frozen violation list", not an empty set; the script must print "this is the violation
@@ -523,8 +520,7 @@ The full catalogue is in `references/pitfalls.md`. The most recurrent:
 - [ ] every accepted task's delta was merged into the working branch recorded in §2, one commit per task
       naming its id and class (one per slice for a sliced task), and no merge landed after the next batch had
       opened;
-- [ ] a task's file-disjoint slices ran concurrently — `git worktree list` showed more than one at a time —
-      and the run cost the slowest slice, not the sum;
+- [ ] a task's file-disjoint slices ran concurrently, and the run cost the slowest slice, not the sum;
 - [ ] a multi-step task that stopped left a `wip(<task-id>)` checkpoint whose delta is exactly the steps that
       passed; no worktree was returned to the baseline;
 - [ ] every merge was verified in the main tree before its worktree was removed, and every removed worktree's
@@ -537,8 +533,7 @@ The full catalogue is in `references/pitfalls.md`. The most recurrent:
 **Workflow B**
 
 - [ ] all five clauses of §B1 were decided from the PRD, and the verdict is in the report clause by clause;
-- [ ] no `TASKS.md` or `tasks/` was written, and nothing in the plan directory changed except the PRD's
-      recorded hash being compared;
+- [ ] no `TASKS.md` or `tasks/` was written, and `git diff --stat -- <plan-dir>` shows no change;
 - [ ] the cut existed in the run ledger before the first brief: every slice names its requirement, its owned
       paths, its observation command and its worktree;
 - [ ] every requirement in scope is marked covered — none was dropped between the PRD and the slices;

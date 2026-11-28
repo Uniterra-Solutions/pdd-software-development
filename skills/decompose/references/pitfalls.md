@@ -23,7 +23,7 @@ when a reviewer disagrees with the cut.
 | The slice is too coarse for any step to go green alone | Two things changed at once | Re-cut until every step can go green on its own |
 | Two tasks edit one registry or barrel | Missing shared prerequisite | Give that file its own unit; the others depend on it |
 | The plan has a cycle, or a verification node bypasses a gate | Ordering kept in memory instead of in the graph | Draw the gate into the DAG; derive the waves from depth |
-| The cut is audited by its author | The author reads the split back as confirmation — same understanding, same blind spot | One fresh auditor per three tasks, reading the PRD first and the task file second, with the class's acceptance criterion in hand |
+| The cut is audited by its author | The author reads the split back as confirmation — same understanding, same blind spot | One fresh auditor per seam boundary, reading the PRD first and the task file second, with the class's acceptance criterion in hand |
 | The auditor is handed write access | It re-cuts the plan to its own taste, and every id that the register, DAG and trace matrix are indexed by moves with it | The auditor reports; the main agent amends |
 | Audit findings adopted without reproduction | "The criterion looks vague" arrives ten times a run, and half of them are wrong | Reproduce each one, or reject it in writing with the reason |
 | `floor(n/3)` auditors for `n` tasks | The remainder is a task nobody read, while the report says the audit is complete | `ceil`, and check the covered ids against the register |

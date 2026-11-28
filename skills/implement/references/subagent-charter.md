@@ -57,7 +57,8 @@ How to select:
 
 Three hard rules:
 
-- **Selecting zero cases is not green, it is unfinished.** Post the actual execution volume (passed / failed counts); `exit 0` with 0 tests must be reported as a failure.
+- **Report the actual execution volume** (passed / failed counts). `exit 0` with zero selected cases is an
+  unfinished run, and it is reported as one.
 - **Run only the acceptance test group of the flow you belong to.** Not every flow, not every property.
 - **Do not put a long command in the background to wait on it.** If a command takes more than a few minutes and you need only a small part of it, narrow the scope first and then run it; the report must carry the command you actually ran and its raw tail.
 

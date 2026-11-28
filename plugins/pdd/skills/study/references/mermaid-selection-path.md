@@ -29,7 +29,7 @@ flowchart TD
   P2 -- "no" --> B03
 ```
 
-Conventions, all of which the checker understands:
+Conventions, all of which the acceptance read applies:
 
 | Element | Rule |
 | --- | --- |

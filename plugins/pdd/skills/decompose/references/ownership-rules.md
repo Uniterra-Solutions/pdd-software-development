@@ -102,9 +102,8 @@ seam the caller already holds (`inspect(h.db)`).
 
 - **Keep a task within one subagent session.** A task that needs a long chase through unrelated modules
   gets reconnaissance first, then a smaller task.
-- **Treat reconnaissance unit lists as candidates.** Check the owned paths, the caller, the line budget and
-  the domain before assigning ids, and accept a larger coupled unit only after checking its concrete
-  reason and owned paths. Forcing them, or excluding a necessary third file to meet a size target, costs
+- **Treat reconnaissance unit lists as candidates.** Check the owned paths, the caller and the domain before
+  assigning ids, and accept a larger coupled unit only after checking its concrete reason and owned paths. Forcing them, or excluding a necessary third file to meet a size target, costs
   the attribution instead.
 - **Give integration its own operation.** Registrations, generated artifacts and compile-coupled retirement
   catalogues get an exact integrator-owned operation with its prerequisite set and file list. A behavioural

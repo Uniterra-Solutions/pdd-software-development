@@ -74,7 +74,7 @@ Three practical requirements:
 
 - `test -f` every path before dispatch. One wrong path blocks the subagent at its opening move, and it will
   not tell you the path is wrong — it will say the task is unclear.
-- The task file is **read only**: record its hash before dispatch and compare it at acceptance. A subagent
+- The task file is **read only**, and the plan directory's diff at acceptance proves it stayed that way. A subagent
   that edited the contract and then implemented it is the hardest failure to diagnose.
 - The brief carries no verbatim copy of the header. The subagent's first action is to read its own file and
   report one line from it (the purpose, for instance) — evidence that it opened the right file, at a cost of
@@ -98,7 +98,8 @@ Three lines across every class:
 
 - **delta ⊆ owned.** Touching another file is a contract breach; send it back to the same owner. Lockfile,
   build products and caches are byproducts — record them and move on.
-- **count > 0.** Every "green" needs real executed volume. Selecting zero cases and exiting 0 is unfinished,
+- **Executed volume is reported.** A green with no cases run is unfinished, not green. Selecting zero cases
+  and exiting 0 is unfinished,
   not green.
 - **Existing oracles may not be weakened.** A task that invalidates an existing assertion must update or
   delete that assertion in the same task and list it.

@@ -1,7 +1,7 @@
 ---
 name: explain
 description: "Use when a plan must be explained to a non-engineer."
-version: 1.5.0
+version: 1.5.1
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -51,9 +51,10 @@ and find a missing one.
 ## Workflow
 
 1. **Inventory with code rather than by eye.** Enumerate every `REQ-*` id, every `D<n>` decision, every
-   flow, every state, invariant and refusal class in the domain model, and every task id.
-   Write the inventory to a scratch file and print the counts. Those counts become the completeness gate
-   at step 9, because a 40-requirement plan read by eye loses three and the reader cannot tell.
+   flow, every state, invariant and refusal class in the domain model, and every task id, into a scratch
+   file. The inventory exists so the list is not reconstructed from memory at the end; it is not a score,
+   and the count is not the gate — a plan missing an entry and a plan whose entry explains nothing are the
+   same defect to the reader, and only the second is caught by reading.
 2. **Choose one metaphor domain for the whole document.** Criteria: the domain belongs to the reader's
    world (customs, a bank counter, a warehouse, a kitchen, a post office, property management, a water
    utility); it has room for permissions, refusals, queues, caps, duplicates, ordering and bookkeeping;
@@ -66,7 +67,8 @@ and find a missing one.
 4. **Explain the requirements, one section per `REQ`, ordered by the reader's journey** (what happens
    first, in time), with the id as a label only. Two kinds take two shapes: a **functional** `REQ-F`
    carries scene / guarantee / what happens without it / boundary / evidence; an **architectural** `REQ-A`
-   carries the rule / where it is violated today / what the check does / what a breach looks like. An
+   carries the rule / where it is violated today / what decides it — the check for a `C`, the walk and what
+   would falsify it for a `J` — and what a breach looks like. An
    architectural requirement explained through a user scene is a fiction: nobody meets a dependency
    direction. Each entry carries five parts, one sentence each:
    - **scene** — one specific person at one specific moment meets something;
@@ -173,7 +175,7 @@ and find a missing one.
 - `EXPLAIN.md` exists at the declared path and covers every `REQ`, every `D` and every flow,
   with the section labels in place, no banlisted term in the body, and per-requirement numbers preserved.
 - Every `REQ-F` entry carries scene / guarantee / what happens without it / boundary / evidence; every
-  `REQ-A` entry carries the rule / where it is violated today / what the check does / what a breach looks
+  `REQ-A` entry carries the rule / where it is violated today / what decides it / what a breach looks
   like; every decision entry carries its cost and its reversal condition; every flow's
   checks carry which mistake they prevent and where they are visible.
 - Every flow with no model yet carries "not yet verified", and every check the reader is asked to trust

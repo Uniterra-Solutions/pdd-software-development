@@ -16,8 +16,9 @@ The one exception is the target architecture in §5: that structure does not exi
 out of anything, and it is the deliverable of an architectural requirement.
 
 Requirements come in two kinds. **Functional requirements `REQ-F-…`** are accepted by modelling their
-behaviour. **Architectural requirements `REQ-A-…`** are accepted by the code obeying the architecture,
-checked executably — not by a test that happens to pass.
+behaviour. **Architectural requirements `REQ-A-…`** are accepted by the code obeying the architecture — not
+by a test that happens to pass — and the acceptance takes whatever form the rule admits: a check for a
+constraint (`C`), a named walk for a judgement (`J`).
 
 ## 1. Business and problem
 
@@ -88,19 +89,19 @@ One claim per requirement, three lines each. The prefix names the flow it belong
 
 ### 6.2 Architectural requirements
 
-`REQ-A` is the class "the code obeys the architecture". Acceptance is not a test; it is the executable check of the §5 rule.
+`REQ-A` is the class "the code obeys the architecture". Acceptance is not a test. A constraint (`C`) is accepted by the command that decides it; a judgement (`J`) by the observation that would show it broken, read against the code.
 
-#### REQ-A-1 <the structural rule in one falsifiable sentence>
+#### REQ-A-C-1 <the structural rule in one falsifiable sentence>
 
 - **Scope**: <which modules, packages or symbols the rule quantifies over>
-- **Violation shape**: <what a violation looks like in the tree, concretely>
-- **How it is checked**: <the executable check that returns pass or fail; naming the tool is allowed here>
+- **Violation appearance**: <what a violation looks like in the tree, concretely>
+- **How it is checked**: <the command that returns pass or fail; naming the tool is allowed here>
 
-#### REQ-A-2 <…>
+#### REQ-A-J-1 <the structural position, in one falsifiable sentence>
 
 - **Scope**: …
-- **Violation shape**: …
-- **How it is checked**: …
+- **Violation appearance**: …
+- **What would show it broken**: …
 
 ## 7. Decisions (recorded; later changes are superseded by a new decision)
 

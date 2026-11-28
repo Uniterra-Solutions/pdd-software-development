@@ -54,7 +54,7 @@ Mind the mismatch, because a wrong shape silently drops information:
 
 ## 4. Rules that apply to every shape
 
-1. **Ids come from the branch table.** A node labelled `B07` is a claim that row `B07` exists; the checker
+1. **Ids come from the branch table.** A node labelled `B07` is a claim that row `B07` exists; the reader
    compares the two sets.
 2. **Every edge says why it was taken.** `yes` / `no` / the value. An unlabelled edge loses the conjunction.
 3. **Predicate nodes carry `file:line`.** The diagram is navigated by opening files.

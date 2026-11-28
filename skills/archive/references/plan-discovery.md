@@ -68,9 +68,9 @@ may touch it at all).
 
 ## 3. Batching
 
-- **At most three plans per subagent**, contiguous in `first_commit` order. `ceil(n / 3)` batches.
-- Three is a ceiling, not a target. A plan with eight amendments gets a batch of one, because a reader that
-  skims the amendments produces a summary of the PRD it already understood.
+- **One subagent per supersession chain**, ordered by `first_commit`. The chain is the batch: a plan with eight
+  amendments is still one batch, because a reader that skims them produces a summary of the PRD it already
+  understood.
 - **Never split a supersession.** If plan B's `AMENDMENTS.md` cites plan A, they belong in one batch; the reader
   who sees only the reversal writes a record with no cause.
 - **Order the batches earliest first.** Later batches then inherit the record ids they need to say

@@ -3,6 +3,12 @@
 **Status: adopted.** This file is the only place in `pdd:decompose` where a test is specified. `SKILL.md`,
 `assets/TASK.md` and `assets/TASKS.md` carry no test text, no expected values and no commands.
 
+**The regime is tiered by density, not applied uniformly.** A table whose longest term is two literals and
+whose numeric domains have one threshold has nothing for an interaction array to find: one row per table
+row, plus the boundary values, decides it. The arrays are owed where the decision is dense (three or more
+variables, or two or more declared thresholds) or where this plan changes a rule. A flow whose table this
+plan did not change keeps the array it already has; regenerating it is work with no product.
+
 ## 1. What this replaces
 
 The regime this file previously carried sampled behaviour: generators over a flow, properties over traces, a

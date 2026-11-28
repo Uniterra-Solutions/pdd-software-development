@@ -25,7 +25,7 @@ Base spec:            <pdd:implement>/references/subagent-charter.md <- compilat
 ```
 Your identity:   <test-construction | code-reading> reviewer   <- determined by the Class of the tasks in scope, may not be changed by yourself
 Your unit:       <unit id>
-Your scope:      <task id list, at most 3>
+Your scope:      <one flow or one module — the task ids in it>
 Task file directory:  <plan-dir>/tasks/            <- read-only
 Your spec:       references/reviewer-<type>.md <- follow it
 Base spec:       pdd:implement/references/subagent-charter.md
@@ -55,7 +55,7 @@ Forbidden:       change production code / change PRD, TASKS, task files / add de
 ## 3. The shape of the dispatch
 
 - **One subagent per unit, and the `Class` within a unit belongs to the same group** (behaviour group = construction / verification; structure group = migration / removal). Mixing two task classes means one brief with two acceptance objects; split the unit, do not let the reviewer review both sides shallowly.
-- **Scope cap of 3 tasks.** Not a quota, a cap: findings must be attributable to tasks, and the owned set of 3 tasks still fits in context. Beyond that, split the unit, do not compress the brief.
+- **A unit is one flow or one module.** Findings must be attributable to a task, and the boundary is in the code rather than in a count. A unit spanning two flows is split; a unit holding several tasks of one flow is not.
 - **Serialize on the same file.** As long as the scopes of two units touch the same test file or the same module, serialize them along the DAG - one writes, one only reads, and running in parallel makes the reading side see a half-finished product.
 - **Dispatch the whole batch, then end this round.** Do not poll; completion notifications are handled by batch.
 - **Split into waves when the parallelism cap is insufficient.** Wave order still obeys the partial order of the DAG; do not relax the scope cap in order to fit into one round.

@@ -46,7 +46,7 @@ report:      §2 of this file, raw output pasted where a command was run
 path blocks the subagent at its opening move, and it will report "the task is unclear" rather than "the path is
 wrong".
 
-Record the hash of the owned `AGENTS.md` (or its absence) before dispatch. A file that changed shape during the
+Note whether the owned `AGENTS.md` exists before dispatch, and what its provenance commit is. A file that changed shape during the
 study was edited by someone else, and the finding no longer describes what is on disk.
 
 ## 2. The report

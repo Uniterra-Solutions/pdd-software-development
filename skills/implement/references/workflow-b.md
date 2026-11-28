@@ -13,9 +13,9 @@ effort — "it feels small" is not a clause.
 | # | Clause | How it is decided | What fails it |
 | --- | --- | --- | --- |
 | 1 | **One flow, and only one** | §4 of the PRD has exactly one `F<n>` section, and every requirement in scope carries that flow's prefix | a second flow, even one that shares files; a requirement with no flow |
-| 2 | **No architectural requirement** | §6.2 is absent, or empty | any `REQ-A`: its acceptance is an executable check over a scope wider than the change |
+| 2 | **No `REQ-A-C`** | §6.2 carries no `C` | any `REQ-A-C`: its acceptance is a check over a scope wider than the change. A `REQ-A-J` is admissible only because clause 5 already excludes the migration that would carry it |
 | 3 | **No prerequisite evidence** | no requirement needs a model built before another can be written, and none needs a baseline frozen before the change | any acceptance that only exists after the code does — that is what `pdd:decompose`'s model gate and guard gate are for |
-| 4 | **One layer, files enumerable now** | every file the change touches can be named before dispatch, and they fall into at most three disjoint groups | files that will only be discovered by the change; a group that is not file-disjoint |
+| 4 | **One layer, files enumerable now** | every file the change touches can be named before dispatch, and the groups into which they fall are file-disjoint | files that will only be discovered by the change; a group that is not file-disjoint |
 | 5 | **No migration, no removal** | no schema or data migration, no package or symbol retired, no dependency dropped | any of the three: each needs a retention list or an absence proof, i.e. a class |
 
 **When a clause fails, the only action is to stop and hand back.** The report names the clause, the
@@ -45,8 +45,8 @@ Cut by seam, never by file count:
   entry. Splitting them out produces a slice that is green in isolation and useless alone.
 - **Order only where an observation needs the earlier result.** B has no gates and no retry ladder, so
   ordering costs a whole extra batch: prefer slices that are genuinely concurrent.
-- **Cap at three.** A fourth disjoint group is the first sign clause 4 was optimistic — re-read the
-  entry test rather than dispatching it.
+- **A group that cannot be enumerated before dispatch fails clause 4** — re-read the entry test rather than
+  dispatching it.
 
 ### The cut is recorded before it is dispatched
 
@@ -92,9 +92,10 @@ report:         opening line = the requirement id and its sentence, quoted from 
 misread the flow still produces a green report, and the acceptance has nothing to check against but a
 diff that looks plausible.
 
-**The PRD is read-only, and its hash is recorded.** A subagent that edited the requirement and then
-satisfied its own edit is indistinguishable from one that satisfied the plan, until someone diffs the
-plan — and by then the merge has landed. Compare the hash at acceptance, as in Workflow A.
+**The PRD is read-only, and the plan directory's diff is the proof.** `git diff --stat -- <plan-dir>` must be
+empty at acceptance: a subagent that edited the requirement and then satisfied its own edit is invisible
+until someone diffs the plan, and by then the merge has landed. The diff is one command and needs no
+recorded hash.
 
 **A slice may not be re-cut for the subagent's convenience.** It owns the paths in its row. When a path
 outside the row turns out to be necessary, it stops and reports; the dispatcher either widens the row
@@ -111,7 +112,7 @@ workflows.
 | --- | --- |
 | requirement observed | the acceptance command from the slice's row runs against the worktree, from the real entry point, and its output is the one the PRD's "Where it is visible" names |
 | delta ⊆ owned | the diff touches only the row's paths; lockfiles and build output are byproducts, recorded and moved past |
-| count > 0 | the observation executed something — a command that selects zero cases and exits 0 has not run |
+| executed volume | the observation ran real cases and the report says how many — a command that selects zero cases and exits 0 has not run |
 | no weakened oracle | an existing assertion the change invalidates is updated or deleted **by the same slice**, and listed in its report |
 | measured numbers reproduced | any "measured X" in the report is rerun by the dispatcher with the same command before it lands in code, docs or a commit message |
 

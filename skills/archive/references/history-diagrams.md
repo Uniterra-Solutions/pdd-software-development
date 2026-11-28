@@ -79,7 +79,7 @@ flowchart LR
 
 Rules:
 
-- **one node per `D` id, exactly once**, labelled `D0nn · the decision in five words`. The checker compares the
+- **one node per `D` id, exactly once**, labelled `D0nn · the decision in five words`. The main agent compares the
   node set against the register and fails on either difference.
 - **two edge kinds only**: `superseded by` (a later decision replaces it) and `-->` (it caused or enabled the
   later decision). A graph with "relates to" edges says nothing.

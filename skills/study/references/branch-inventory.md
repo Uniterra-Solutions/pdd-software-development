@@ -49,8 +49,8 @@ Column rules:
 - **behaviour** — what the caller observes, in one clause. Not "calls `stream_response()`".
 - **trigger** — the predicate quoted verbatim, plus every config key and default it depends on. Two
   predicates that both must hold are joined with `and`; the graph draws them as two nodes.
-- **site** — `file:line` of the predicate itself, not of the function. It is what the checker resolves and what
-  the next agent opens first.
+- **site** — `file:line` of the predicate itself, not of the function. It is what the acceptance step opens
+  (`sed -n '{n}p' {file}`) and what the next agent opens first.
 - **example** — one concrete input or state that takes this branch. If you cannot name one, you have not
   understood the branch, and the row is a guess.
 - **notes** — `cross:` when the predicate reads state owned by another member, `unreachable` when no input can
@@ -85,11 +85,14 @@ with 400", write it; if it is "silently treat the input as the first enum varian
 - **Library boundaries**: an exported function that documents "returns `None` if the key is absent" has a
   branch even if no local caller takes it. Public surfaces are branches because external callers take them.
 
-## 6. Exhaustiveness check before accepting a table
+## 6. Before accepting a table
 
 - every entry point in the file's entry-point section has at least one row, and its default row;
 - every `match`/`switch`/`elif` chain on the public path is accounted for — either as rows or in an explicit
   "excluded, because …" list, so the reader knows the difference between "no branch here" and "nobody looked";
-- every row's `site` resolves (the checker does this mechanically);
+- every row's `site` opens at the quoted line (the main agent runs the `sed` read for each row);
 - every row has one example;
 - branches that share a config key are adjacent in the table, so their precedence reads as a block.
+
+This list is the acceptance of a table, not of the study: a table that satisfies it is usable, and one that
+does not is a draft. Nothing here is scored, and no count of rows is a target.
