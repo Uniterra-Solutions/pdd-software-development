@@ -143,7 +143,8 @@ not. A cut with zero findings is reported as such, not left blank.
 ## 9. Review checklist
 
 - [ ] every PRD requirement is covered, and every task traces to `REQ-F` or `REQ-A`;
-- [ ] every `REQ-A` has a C-class verification task, and that check is all green before the migration lands;
+- [ ] every `REQ-A-C` has a C-class verification task and that check is all green before the migration
+      lands; every `REQ-A-J` names its clause, its scope and the walk that accepts it;
 - [ ] every task's class matches its file contents (construction has no checks, verification has no
       production files, migration has an oracle, removal has an absence proof);
 - [ ] every file has exactly one writer; shared files are serialised by a declared dependency;
