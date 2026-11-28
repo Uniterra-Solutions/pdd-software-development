@@ -38,3 +38,9 @@ skill whose verification section runs a checker points at it.
 | AP-011 | 把互斥的切片排成序列 | 規則衝突 | 提示改進 | 2026-11-17 | `2026-11-17-slices-run-in-sequence.md` | active |
 
 AP-009 的紀錄是本 repo 的 issue `#4`（連同 `tidy-up-your-thoughts#1` 與兩處 commit），不另立報告檔：那條的修正點是一句目的地綁定，報告只是同一件事的第二次敘述。
+
+## AP-012（2026-11-27）
+
+| id | title | shape | class of fix | date | report | state |
+| --- | --- | --- | --- | --- | --- | --- |
+| AP-012 | 文件裡的指令當成已驗證的指令 | 誤導性規則 | 資訊改進 | 2026-11-27 | `2026-11-27-stale-render-command.md` | active |

@@ -194,6 +194,11 @@ edits no plan.
 
 - **Reviewing only the diff.** Defects live in callers, shared state and lifetimes; follow the production call
   chain and read the other side.
+- **Reverting your own verification mutation with `git checkout --`.** A test-construction unit's fix is
+  usually *uncommitted* in its worktree, so `git checkout -- <file>` after the red leg restores that file from
+  HEAD and silently destroys the fix you still have to merge: the tests stay, the production change vanishes,
+  and the next gate run reports failures that look like a bad merge. Copy the file aside first
+  (`cp f /tmp/f`) and restore from the copy; commit anything you intend to keep before mutating it.
 - **Treating the PRD as complete.** It may miss a refusal, a transition, a boundary; finding the missing one
   is the review's job.
 - **Letting a code-reading reviewer write tests, or a test-construction reviewer edit production code.** The
