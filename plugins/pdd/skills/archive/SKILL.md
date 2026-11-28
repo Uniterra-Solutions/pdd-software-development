@@ -1,7 +1,7 @@
 ---
 name: archive
 description: "Use when old plans must become one history document."
-version: 2.0.2
+version: 2.0.3
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -222,6 +222,12 @@ Judgement (read by the main agent):
   `D007` now points at a different decision.
 - **The archive becomes the new plan pile.** `docs/history/` grows per-era files with no index → the index is
   the entry point and the only file a re-run updates first.
+- **A new era file no table points at.** Phase 3 writes three carriers per era — `eras/NN-<slug>.md`, a graph block
+  in `decisions.md`, and a row in that file's `## Era detail` table — and the table is the one a reader uses to find
+  the file at all. An archive that appends the first two and forgets the third leaves `E17` on disk with no row,
+  which no id-level check notices: the register, the graph and the timeline all agree. Count the rows against
+  `ls eras/` and the header against both (`- **decisions**` vs the table's rows, `- **eras**` vs the file count),
+  because the header is edited by hand in the same pass.
 
 ## Verification
 
@@ -233,6 +239,8 @@ Judgement (read by the main agent):
 - [ ] every subagent report was checked against the plans by the main agent, citation by citation;
 - [ ] every structural item in Acceptance was re-read after phase 3 and again after phase 4;
 - [ ] every mermaid block was rendered (`npx @mermaid-js/mermaid-cli`, with a puppeteer config on a root box);
+- [ ] `eras/` holds one file per era, `## Era detail` holds one row per era file, and the header's `decisions` and
+  `eras` counts equal the register's row count and the file count — three numbers a hand edit drifts apart;
 - [ ] every deleted path is recoverable at the commit named in the index;
 - [ ] `git log --diff-filter=D --name-only` lists only plan paths, and `git status --short` is clean.
 

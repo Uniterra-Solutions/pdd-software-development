@@ -1,7 +1,7 @@
 ---
 name: study
 description: "Use when a repo's business branches must become AGENTS.md."
-version: 2.1.1
+version: 2.1.2
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -348,6 +348,17 @@ Delta refresh adds the three reads of §8 and five judgement items:
 
 ## Pitfalls
 
+- **A trigger cell carrying an unescaped `|`.** A row quoting `a || b` or a closure (`|keys| keys.len()`)
+  writes a pipe GFM treats as a cell separator, so the row renders into the wrong columns and every reader —
+  and every checker built on cell indexes — mis-reads its `site`. Escape it (`\|`) inside the code span, and
+  verify table shape as well as citations: a row can cite correctly and still be unreadable.
+- **A delta accepted by counting hard rows instead of diffing them.** Run the same checker over the committed
+  file (`git show HEAD:{path}`) to obtain the pre-delta set; `hard(new) − hard(old)` is what the refresh owns,
+  and the remainder is pre-existing drift the preservation rule forbids repairing. Without the subtraction an
+  honest refresh looks catastrophic (mostly inherited rows) and a real regression hides among them.
+- **A `generated:` sha that is a vendor pin, not a commit.** A vendored-snapshot study records the upstream pin
+  it was read at; `git cat-file -e {sha}` fails, and that is not a broken base. Classify it as a pin rather than
+  re-dispatching the unit as Workflow A.
 - **The inventory becomes a transcript of every `if`.** A table with two hundred rows, most of them validation
   guards, is unusable and unverifiable → apply the observability test; a branch earns a row only if the caller
   can tell which one ran.
@@ -362,6 +373,15 @@ Delta refresh adds the three reads of §8 and five judgement items:
   skill did not create.
 - **Study drifting into repair.** A subagent that finds a dead branch fixes it, and the diff now mixes a map
   with a change nobody reviewed → findings are routed to `pdd:decompose`.
+- **A citation checker that trusts any backticked fragment.** A trigger cell holds the predicate, a config
+  default written `--flag=value`, a cross-reference to another file, and prose in the file's own language; the
+  longest fragment is often the one that is NOT the predicate. A check built on "some fragment appears near the
+  site" reports correct rows as wrong and hides wrong ones. Take the column from the table's own header (the
+  index the word `trigger` sits at), drop fragments that are themselves `path:line` citations, normalise
+  punctuation and whitespace on both sides (a `let … else` split over two lines is quoted as one line), and
+  follow a cell's own cross-reference before calling the row wrong. Then split the output in two — "predicate
+  nowhere in the cited file" (hard, no judgement) and "predicate in the file but N lines off" (judged by hand,
+  never reported as a pass).
 - **Rounds planned from directory names.** Rounds 2..N are planned from round 1's report, because a package
   root is defined by an entry point, not by a folder.
 - **The root index duplicated into the children and the children's content into the root.** Two copies, one
@@ -394,6 +414,12 @@ Delta refresh adds the three reads of §8 and five judgement items:
   `args: ["--no-sandbox"]`) as the last step of every round, and treat "lint-verified only" as unverified.
 - **Rows renumbered after a retirement.** Every mermaid terminal and every quoted id downstream now points
   at the wrong branch, and nothing errors.
+- **A quoted identifier in a row is a hit for the repository's own absence rules.** A row that documents a
+  removal by quoting the removed flag's exact spelling writes that spelling back into the tree, so a
+  conformance rule whose scan domain is the whole tree ("this knob is gone") reds on the knowledge base — and
+  the green you reported before the study is now red on a commit that changed no code. Re-run the repo's own
+  tree-scanning gates after the last delta commit, and repair the sentence rather than the rule: an exclusion
+  for `**/AGENTS.md` would let the map name any live call site it liked and still pass.
 
 ## Verification
 
@@ -409,9 +435,16 @@ Delta refresh adds the three reads of §8 and five judgement items:
 - [ ] no production file, test or fixture was modified: `git status --short` lists only added `AGENTS.md`.
 - [ ] in a delta, the three reads of §8 were clean before each unit's commit, and the ledger's touched paths
       are all accounted for;
+- [ ] the repository's own tree-scanning gates were re-run after the last delta commit, because a row that
+      quotes a removed identifier is a live hit for any absence rule that scans the tree (`AGENTS.md` included);
 - [ ] every mermaid block in every study file was rendered by the main agent. "Lint-verified only" is not a
       verification, because mermaid reports a stray parenthesis as a lexical error and every other check in
       this skill passes straight over it.
+- [ ] every row id appears inside at least one mermaid block, checked mechanically: the ids parsed from the
+      table's rows against the ids found inside the ` ```mermaid ` fences. A NEW row no graph reaches passes the
+      render check untouched (the blocks that exist still render) and passes the citation check (its site is
+      right), so nothing in this list fails while the row is missing from the map's own picture. Observed on a
+      delta that added 11 rows and left 3 of them off every graph.
 
 > Cross-skill references name the sibling skill and the file separately:
 > `skill_view("pdd:decompose", "references/task-splitting.md")`. Every sibling is registered under this
