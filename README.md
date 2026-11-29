@@ -1,10 +1,11 @@
 # pdd-software-development
 
-**Proposition-Driven Development (PDD)** packaged as twelve skills: five in the chain (`plan`, `decompose`,
-`explain`, `implement`, `review`), two optional entry steps (`brainstorm`, `visualize`) and five companions —
+**Proposition-Driven Development (PDD)** packaged as thirteen skills: five in the chain (`plan`, `decompose`,
+`explain`, `implement`, `review`), two optional entry steps (`brainstorm`, `visualize`) and six companions —
 one maps what the code does today, one retires the plans that no longer do, one turns a known failure with an
-unknown trigger into a machine-found one, one repairs the skills themselves when the process misfires, and one
-turns a measured bottleneck into a proved speedup.
+unknown trigger into a machine-found one, one repairs the skills themselves when the process misfires, one
+turns a measured bottleneck into a proved speedup, and one audits a repository for the checks a process left
+behind after their propositions had gone.
 
 PDD is a business-first spec workflow: the PRD describes business logic and observable behaviour,
 decomposition yields four classes of task, and verification exhausts each operation's decision table to a
@@ -18,7 +19,7 @@ success it did not achieve. The incident is not the deliverable: one abstract an
 class of change to the process are.
 
 One `skills/` tree at the repo root is the only copy of the content. Four manifests point at it, so the same
-twelve skills install into Hermes Agent, Muse, Claude Code and Codex — and into Grok Build, xAI's CLI — with
+thirteen skills install into Hermes Agent, Muse, Claude Code and Codex — and into Grok Build, xAI's CLI — with
 every host namespacing them as `pdd:<skill>`.
 
 ## Install
@@ -59,7 +60,7 @@ From a local checkout, and without the marketplace step:
 ```bash
 muse plugins install "$(pwd)/plugins/pdd" --scope user
 muse plugins approve pdd
-muse skills list          # expect the twelve pdd skills
+muse skills list          # expect the thirteen pdd skills
 ```
 
 `plugins/pdd/.muse-plugin/plugin.json` declares `schemaVersion: 1` and lists every skill by `{"id", "path"}`
@@ -160,6 +161,7 @@ python3 scripts/build-agent-plugin.py --check   # exit 1 when the mirror or a ma
 | `pdd:study` | Companion: one read-only subagent per workspace member or package root reconstructs every business branch, its trigger and its selection path, and writes the result as a per-directory `AGENTS.md`; the main agent re-resolves every citation and indexes them all in the root `AGENTS.md`. When the knowledge base already exists it runs as a delta: every commit since each file's recorded commit is diffed, the changed paths are sorted by the unit that owns them, and one subagent per affected unit rewrites only the rows whose evidence moved |
 | `pdd:report` | Companion: when the process itself misfired — a skill was followed and the result was wrong, a step was skipped, a script reported success it did not achieve. Traces the incident to the guideline that produced it (quoted, with file and line), extracts one abstract anti-pattern with six fields, then picks exactly one class of change (prompt / information / code / process, with the process change carrying the argument against the cheaper fix), applies it in the same session, and writes the report to `docs/retro/` with a regression criterion |
 | `pdd:archive` | Companion: subagents read one supersession chain each (any era, any format) and return decision records with the rejected alternative and the quoted reason; the main agent draws every era and every decision in `docs/history/`, then deletes the summarised plans — recoverable from the commits the index names |
+| `pdd:antiformalism` | Companion: the checks a regime accumulated are audited by one read-only subagent per unit of the repository, against three questions — can it redden, which decision changes when it is green, would it stay green if the claim were false. Findings are reproduced by the main agent before they exist, then disposed as delete, rewrite the criterion, demote to index, or keep with one recorded red; coverage is a set comparison over paths, never a count of findings |
 
 Each skill ships its own `references/`, `assets/` and — for `study` — `scripts/`, and reads them by a path
 relative to its own directory, so an installed copy works on any host.

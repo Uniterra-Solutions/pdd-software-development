@@ -1,6 +1,6 @@
 {
   "name": "pdd",
-  "version": "1.15.1",
+  "version": "1.16.0",
   "description": "Proposition-Driven Development: eleven skills that turn an idea into a falsifiable plan, dispatch it as typed tasks, review it adversarially, and keep what the process learned.",
   "skills": "./skills/",
   "interface": {
