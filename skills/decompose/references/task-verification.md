@@ -34,6 +34,12 @@ the report. What C checks is structure — dependency direction, module boundari
 4. **Steps** — A: read the landed seam → transcribe each operation's decision table → declare `k` and the class partition → generate PTEST (one row per term, other terms negated) → generate NTEST (strength-`k` array under the negation constraint) → run → record the failing row verbatim. B: run the baseline and record the seed and output digest → **inject one violation and confirm the comparison goes red, then restore** → (the change is done by another task) → rerun the same command → the difference is the defect. C: write the rule as pass/fail → run it to all green before the change → (the change is done by the migration task) → rerun, still must be all green.
 5. **Budget** — A: `k`, the class partition, both array sizes and the execution-time ceiling per flow, written in the harness file; never a reduced `k`. C: threshold values (for example zero dependency violations, zero cycles, module public surface equal to the declared set, p95 within budget), written in the constraint script.
 
+6. **A `B` guard must name the path its corpus actually takes.** A comparison is a guard only if the corpus runs
+   the code the change touched. One plan compared a props matrix against a frozen baseline while every leg
+   called the *unbudgeted* entry and the change landed only in the budgeted one: green by construction, and it
+   would have read as coverage. Write the entry the corpus reaches, with a `file:line`; if the change is not on
+   that path, the guard owes an entry switch, and the switch belongs in its owned set.
+
 ## Writing rules
 
 - One flow, one A/B; one `REQ-A`, one C (three similar rules in the same scope may be merged into one, but this must be stated in the task file).

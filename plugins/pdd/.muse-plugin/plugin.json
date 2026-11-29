@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "pdd",
   "displayName": "PDD",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "description": "Proposition-Driven Development: eleven skills that turn an idea into a falsifiable plan, dispatch it as typed tasks, review it adversarially, and keep what the process learned.",
   "compat": {
     "source": "native",

@@ -1,7 +1,7 @@
 ---
 name: decompose
 description: "Use when a PRD must become typed, dispatched tasks."
-version: 7.0.0
+version: 7.0.1
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]

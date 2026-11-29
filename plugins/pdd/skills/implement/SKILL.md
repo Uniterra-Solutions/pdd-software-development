@@ -1,7 +1,7 @@
 ---
 name: implement
 description: "Use when a plan must be built: a TASKS.md DAG, or one PRD flow with no tasks."
-version: 3.1.0
+version: 3.1.1
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]

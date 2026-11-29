@@ -23,6 +23,13 @@ Architecture requirements (`REQ-A`) do not produce construction tasks: they are 
 1. **Purpose** — one newly appearing observable result. Two independently shippable results are two tasks.
 2. **Seam** — the entry point this class of task **creates** (`file:function`, route, command).
 3. **Files owned** — the minimal sufficient set for one behaviour: the source file and the supporting pieces it directly needs (types, migration, config, registration entries) belong to the same task.
+
+   **A seam must name its constructor path, not only its signature.** "Expose `run_one_turn(&mut World, ..)` for
+   the models" is not a seam until it says how a caller *obtains* a `World`. In one cut the receiver was a live
+   struct of thirty fields whose only constructor was the boot's dialling literal, with an async-only transport
+   underneath: the signature was fine, the entry was impossible, and the executor found it instead of the
+   planner. If exposing a type needs a constructor that does not exist, that constructor is part of the task —
+   and if building it would mean a second boot, the task is a refactor of the receiver, not a door on top of it.
 4. **Steps** — each step does one thing; the last step makes the surface reachable from a real entry point.
 5. **Boundary** — boundaries that must be handled at write time; list only those the PRD specifies as changing business results (nothing to do, upper limit, duplicate, out of order, bad input, interruption).
 6. **Refusal** — the named refuse class, and its corresponding behaviour.

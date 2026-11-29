@@ -13,6 +13,18 @@ The first thing is to read; the second is to report one line of evidence.
 - Report one line from the task file (for example its purpose) as evidence that you opened the right file, then begin.
 - Path missing, or the task file contradicting itself: stop and report; do not guess, do not fill the gap yourself.
 
+## 1b. The dispatcher creates the worktree, and verifies its own commands
+
+The worktree, branch and build directory exist **before** the brief is sent. A subagent that finds its named
+worktree absent must create it, which the charter forbids and which it will (correctly) report as a deviation —
+so the brief is honest only if `git worktree add -b pdd/<task-id> <path> <base>` has already run. Check
+`git worktree list` before dispatching, not after a child complains.
+
+The dispatcher's acceptance runs are evidence, and a malformed command is not a failing test: check the suite's
+real target name (`cargo test -p <crate> --test <target>` — a suite file is often `<crate>_suites`, not the
+test's own name) and the tool's flag order (`cargo nextest run -p x`, not `cargo nextest run -q -p x`). A
+rejection needs a clean command behind it, exactly as a finding needs a reproduction.
+
 ## 2. Compilation: compile only the part you are changing
 
 **Principle: the smallest unit of compilation is the target that contains your change, not the whole workspace.**
