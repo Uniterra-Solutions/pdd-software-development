@@ -18,9 +18,9 @@ was followed and the result was wrong, a gate passed something it should have ca
 success it did not achieve. The incident is not the deliverable: one abstract anti-pattern and one
 class of change to the process are.
 
-One `skills/` tree at the repo root is the only copy of the content. Four manifests point at it, so the same
-thirteen skills install into Hermes Agent, Muse, Claude Code and Codex — and into Grok Build, xAI's CLI — with
-every host namespacing them as `pdd:<skill>`.
+One `skills/` tree at the repo root is the only copy of the content. Five manifests point at it, so the same
+thirteen skills install into Hermes Agent, Muse, Claude Code, Codex and Grok Build — and into DeepSeek
+Harness (dsh), which names them `pdd-<skill>` because its registry accepts a kebab-case name only.
 
 ## Install
 
@@ -127,6 +127,61 @@ marketplace index it browses is `.grok-plugin/marketplace.json`. It is also Clau
 `.claude-plugin/` manifests apply without modification. Plugins load disabled until they are trusted, and
 `--trust` grants that at install time; without it the install stops after showing what the plugin would add.
 
+### 6. DeepSeek Harness (dsh)
+
+```bash
+dsh plugin --profile web add github:Uniterra-Solutions/pdd-software-development
+```
+
+From a local checkout instead of GitHub — the same command, a path instead of a spec:
+
+```bash
+dsh plugin --profile web add <path>/pdd-software-development
+```
+
+`dsh plugin` forwards to pnpm in the profile directory, so the checkout is installed as a profile dependency
+under any spec pnpm resolves (a path, `git+file://…`, `github:owner/repo#ref`, or an npm name once published),
+and the bundle is appended to `dsh.profile.bundles` because `package.json` declares it — `dsh.bundle.patch`
+points at `dsh/cordis.patch.yml`, whose one row names the package:
+
+```yaml
+- insert:
+    - id: pdd-skills
+      name: "pdd-software-development"
+```
+
+That row loads `dsh/index.js`, which registers a skill provider on `ctx.skills` — one candidate per directory
+under `dsh-skills/`, at `BUNDLED_SKILL_RANK` (600). Lower ranks win a duplicate name, so a skill the user
+drops into `<DSH_HOME>/skills` (rank 400) overrides this package without uninstalling anything. Restart the
+app after installing or updating: the bundle's rows are composed at boot.
+
+Two things differ from every other host, and both are generated rather than hand-written:
+
+- **The name is `pdd-<skill>`, not `pdd:<skill>`.** dsh validates a skill name against kebab-case
+  (`^[a-z0-9]+(?:-[a-z0-9]+)*$`) and `ctx.skills.get()` refuses anything else, so a colon would never resolve.
+- **The tool names are dsh's own.** Where the canonical text says `skill_view("pdd:decompose", "references/x.md")`,
+  `delegate_task`, `read_file` or `search_files`, the dsh copy says `skill("pdd-decompose")` then read
+  `references/x.md`, `subagent`, `read` or `grep` — the names its tool roster actually ships.
+
+`dsh-skills/` is that copy: a mirror of `skills/` with the rewrite table at the top of the sync script applied,
+regenerated on every run and checked by `--check`, which also fails when a rewrite stops matching anything.
+
+Proof that the skills reach the model rather than merely installing:
+
+```bash
+node scripts/verify-dsh-install.mjs
+# stage A: 13 candidates, every body complete and dsh-shaped
+# stage B: profile bundles ["@deepseek-ai/dsh-base","@deepseek-ai/dsh-web-app","pdd-software-development"]
+# stage B: live catalog 32 skills, 13 of them pdd: pdd-antiformalism … pdd-visualize
+# OK
+```
+
+Stage A imports the provider and checks every body; it needs nothing but Node. Stage B links the checkout into
+a throwaway profile under a throwaway `DSH_HOME` (never `~/.dsh`), boots the real web app, exchanges the
+readiness token for the auth cookie, and reads the Session skill catalog over the authenticated `skills/list`
+RPC — the same catalog the model's `skill` tool is built from. With no `dsh` on PATH it runs stage A, says
+stage B was skipped, and exits 0; set `DSH_BIN` to point it at a specific binary.
+
 ### What each host reads
 
 | Host | Manifest | Marketplace index | Namespacing |
@@ -136,13 +191,15 @@ marketplace index it browses is `.grok-plugin/marketplace.json`. It is also Clau
 | Claude Code | `plugins/pdd/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Codex | `plugins/pdd/plugin.json` (Agent Plugins 1.0) | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Grok Build | `plugins/pdd/plugin.json`, or the `.claude-plugin/` equivalents | `.grok-plugin/marketplace.json` | `pdd:<skill>` |
+| DeepSeek Harness | `package.json` (`dsh.bundle` → `dsh/cordis.patch.yml`) + `dsh/index.js` | — (pnpm profile bundles) | `pdd-<skill>` |
 
 Editing a `SKILL.md` means editing it once, under `skills/`, and running the sync script — the mirror under
-`plugins/pdd/skills/` is generated, and `--check` fails a build when it drifts:
+`plugins/pdd/skills/` and the dsh copy under `dsh-skills/` are both generated, and `--check` fails a build
+when either drifts:
 
 ```bash
-python3 scripts/build-agent-plugin.py           # mirror skills/ into plugins/pdd/ and stamp versions
-python3 scripts/build-agent-plugin.py --check   # exit 1 when the mirror or a manifest version is stale
+python3 scripts/build-agent-plugin.py           # mirror skills/ into plugins/pdd/ and dsh-skills/, stamp versions
+python3 scripts/build-agent-plugin.py --check   # exit 1 when a mirror or a manifest version is stale
 ```
 
 ## Skills
@@ -164,7 +221,9 @@ python3 scripts/build-agent-plugin.py --check   # exit 1 when the mirror or a ma
 | `pdd:antiformalism` | Companion: the checks a regime accumulated are audited by one read-only subagent per unit of the repository, against three questions — can it redden, which decision changes when it is green, would it stay green if the claim were false. Findings are reproduced by the main agent before they exist, then disposed as delete, rewrite the criterion, demote to index, or keep with one recorded red; coverage is a set comparison over paths, never a count of findings |
 
 Each skill ships its own `references/`, `assets/` and — for `study` — `scripts/`, and reads them by a path
-relative to its own directory, so an installed copy works on any host.
+relative to its own directory, so an installed copy works on any host. The table names each skill as most
+hosts address it; Muse lists it bare (`plan`) and dsh as `pdd-plan`, and the dsh copy's own cross-skill
+references use that form.
 
 ## The recommended flow
 
@@ -310,7 +369,12 @@ the process accepts.
 ## Requirements
 
 - Any one of the hosts above. Hermes Agent needs plugin support (`hermes plugins doctor .` should pass);
-  Claude Code, Codex, Grok Build and Muse install the package with the commands shown under **Install**.
+  Claude Code, Codex, Grok Build and Muse install the package with the commands shown under **Install**;
+  DeepSeek Harness installs the repo root as a bundle with `dsh plugin add`. dsh is a developer preview whose
+  pre-release families move: this bundle declares `dsh.engines.dsh: >=0.1.5-rc.2` and was verified on
+  0.2.2-rc.5, and `npm view @deepseek-ai/dsh version` reports a stale `latest` — the current family is on the
+  `next` tag.
+- Node 22+ for `scripts/verify-dsh-install.mjs` only, and only its stage B needs `dsh` on PATH.
 - Python 3.10+ for `scripts/build-agent-plugin.py` only — the skills themselves have no third-party
   dependencies, and installing the package never runs it.
 - A gate is a command run in the turn (`git`, `grep`, `find`, `sed`) or a reading recorded in the report;
@@ -327,6 +391,7 @@ the process accepts.
 ```
 plugin.yaml                 Hermes manifest (name: pdd, version)
 __init__.py                 register(ctx) -> ctx.register_skill() per skill directory
+package.json                dsh bundle manifest: dsh.bundle -> ./dsh/cordis.patch.yml, version stamped
 skills/                     the only copy of the content, one directory per skill
   brainstorm/               SKILL.md + references/
   visualize/                SKILL.md + references/
@@ -350,8 +415,13 @@ plugins/pdd/                the portable package every other host installs
   .muse-plugin/plugin.json    Muse manifest, skills listed by id and path
   skills/                   generated mirror of skills/ — never edit by hand
   README.md                 package description shown by marketplaces
+dsh/
+  cordis.patch.yml          the one loader row the bundle inserts (id: pdd-skills)
+  index.js                  the skill provider: registers pdd-<name> on ctx.skills at rank 600
+dsh-skills/                 generated copy of skills/ for dsh — pdd-<name> addresses, dsh tool names
 scripts/
-  build-agent-plugin.py     mirror skills/ into plugins/pdd/, stamp versions, --check mode
+  build-agent-plugin.py     mirror skills/ into plugins/pdd/ and dsh-skills/, stamp versions, --check mode
+  verify-dsh-install.mjs    stage A provider check, stage B live dsh catalog over the skills/list RPC
 DESIGN.md                   the full argument
 docs/                       retro reports and the anti-pattern index
 ```
@@ -359,9 +429,10 @@ docs/                       retro reports and the anti-pattern index
 ## Versioning
 
 `plugin.yaml` version tracks the skill set as a whole and is the single source of truth: the sync script
-stamps it into `plugins/pdd/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json` and
-`.muse-plugin/plugin.json`, and `--check` fails when one drifts. Each `SKILL.md` carries its own version in
-frontmatter; they move independently when a single skill changes, and `plugin.yaml` moves when the set does.
+stamps it into `plugins/pdd/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`,
+`.muse-plugin/plugin.json` and `package.json`, and `--check` fails when one drifts. Each `SKILL.md` carries its
+own version in frontmatter; they move independently when a single skill changes, and `plugin.yaml` moves when
+the set does.
 
 ## Licence
 
