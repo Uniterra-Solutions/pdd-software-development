@@ -6,14 +6,15 @@ VS Code and Obsidian, which matters because a summary gets pasted into documents
 
 Every block is worked on the same sample topic so the set can be read as one whole:
 
-> 主題：是否把現有服務賣給第二種客戶。已確立：第一批客戶付錢也用；疑慮：第二種客戶的使用者與付錢
-> 的人不是同一個。未確立：誰簽合約。
+> Topic: whether to sell the existing service to a second kind of customer. Established: the first
+> cohort both pays and uses it. Doubt: for the second kind of customer, the user and the payer are not
+> the same person. Not yet established: who signs the contract.
 
 Two habits are baked into every block and are not optional:
 
 - the first line is `%% source:` naming the summary lines the diagram rests on — the render script
   fails a file without it, because a diagram with no source is an invented diagram;
-- label vocabulary is copied from the summary's 「詞的用法」 section, never replaced with a synonym
+- label vocabulary is copied from the summary's "term usage" section, never replaced with a synonym
   the user did not use.
 
 ---
@@ -27,25 +28,25 @@ the whole, not the order of anything. It is the default first diagram.
 reason; forcing causality into it produces a tree that claims a logic it does not have.
 
 ```mermaid
-%% source: summary.md 現在確立的 / 尚未確立的 / 詞的用法
+%% source: summary.md Established / Not yet established / Term usage
 mindmap
-  root((賣給第二種客戶))
-    現在確立的
-      第一批客戶
-        付錢的人
-        使用的人
-        兩者是同一個
-    尚未確立的
-      誰簽合約
-      誰承擔交付責任
-    疑慮
-      第二種客戶
-        付錢的人與使用的人分離
+  root((sell to a second kind of customer))
+    Established
+      first cohort
+        the payer
+        the user
+        the same person
+    Not yet established
+      who signs the contract
+      who carries delivery
+    Doubt
+      second kind of customer
+        payer and user are separate
 ```
 
 **Pitfalls.** Indentation *is* the hierarchy — one stray space re-parents a branch. `root((…))` sets a
-circle; a plain `root` makes a rounded box. Keep every node under ~10 characters, or the layout
-sprawls into an unreadable fan.
+circle; a plain `root` makes a rounded box. Keep every node short, or the layout sprawls into an
+unreadable fan.
 
 ---
 
@@ -58,13 +59,13 @@ This is the diagram that carries the writing rule from `brainstorming`: the nega
 at the end of a constructed chain, never at the start.
 
 ```mermaid
-%% source: summary.md 現在確立的 (判準), 尚未確立的 (第一批客戶的來源)
+%% source: summary.md Established (criterion), Not yet established (where the first cohort comes from)
 flowchart TD
-  C["主張：第二種客戶值得爭取"]
-  W["憑據：第一批客戶的採用曲線在三個月內翻倍"]
-  O["觀察：第二批客戶的簽約人是財務部門，不是使用者"]
-  X["warrant 落空：採用曲線描述使用者，簽約描述財務"]
-  R["結論：在簽約人未確定前，這個主張不成立"]
+  C["Claim: the second kind of customer is worth pursuing"]
+  W["Warrant: the first cohort's adoption curve doubled within three months"]
+  O["Observation: for the second cohort, the contract is signed by finance, not the user"]
+  X["Warrant broken: the curve describes users, the contract describes finance"]
+  R["Conclusion: until the signer is known, the claim does not hold"]
   C --> W --> O --> X --> R
   classDef open stroke-dasharray: 5 5,stroke:#b45309,color:#92400e,fill:#fffbeb
   class O open
@@ -78,27 +79,27 @@ to seven nodes is the useful range; a chain of twelve is a paragraph wearing box
 
 ## 3. `flowchart` with decisions — where the judgement forks
 
-**Choose it when** the summary names conditions: 「如果 A，就 B」, 「只有在 C 成立時才算」. The reader
-needs the fork, not the reasoning behind it.
+**Choose it when** the summary names conditions: "if A, then B", "it only counts when C holds". The
+reader needs the fork, not the reasoning behind it.
 
 ```mermaid
-%% source: summary.md 尚未確立的 (誰簽合約)
+%% source: summary.md Not yet established (who signs the contract)
 flowchart LR
-  S(["第二種客戶找上門"])
-  Q1{"簽約人是不是使用者？"}
-  Q2{"交付責任有人承擔嗎？"}
-  A1["可以談，條件是使用者簽約"]
-  A2["先暫停"]
+  S(["a second kind of customer approaches"])
+  Q1{"Is the signer the user?"}
+  Q2{"Has someone taken on delivery?"}
+  A1["we can talk, provided the user signs"]
+  A2["hold"]
   S --> Q1
-  Q1 -- "是" --> A1
-  Q1 -- "否" --> Q2
-  Q2 -- "有" --> A1
-  Q2 -- "沒有" --> A2
+  Q1 -- "yes" --> A1
+  Q1 -- "no" --> Q2
+  Q2 -- "yes" --> A1
+  Q2 -- "no" --> A2
   classDef open stroke-dasharray: 5 5,stroke:#b45309,color:#92400e,fill:#fffbeb
   class Q1,Q2 open
 ```
 
-**Pitfalls.** Every edge out of a diamond carries its outcome (`是` / `否` / the actual condition);
+**Pitfalls.** Every edge out of a diamond carries its outcome ("yes" / "no" / the actual condition);
 an unlabelled edge out of a decision is a branch the reader cannot follow. Diamonds multiply badly —
 past three, the diagram is a truth table and a table is the right form.
 
@@ -110,18 +111,18 @@ past three, the diagram is a truth table and a table is the right form.
 reader needs to see *position*, not sequence. Two axes, no more.
 
 ```mermaid
-%% source: summary.md 詞的用法 (成本, 覆蓋)
+%% source: summary.md Term usage (cost, coverage)
 quadrantChart
-  title 兩個方向的取捨
-  x-axis 成本低 --> 成本高
-  y-axis 覆蓋窄 --> 覆蓋寬
-  quadrant-1 值得做
-  quadrant-2 現在做
-  quadrant-3 不做
-  quadrant-4 觀察
-  "賣給第二種客戶": [0.35, 0.8]
-  "深化第一批客戶": [0.15, 0.35]
-  "兩者同時": [0.8, 0.9]
+  title the trade-off between the two directions
+  x-axis low cost --> high cost
+  y-axis narrow coverage --> wide coverage
+  quadrant-1 worth doing
+  quadrant-2 do now
+  quadrant-3 do not do
+  quadrant-4 watch
+  "sell to the second kind of customer": [0.35, 0.8]
+  "deepen the first cohort": [0.15, 0.35]
+  "both at once": [0.8, 0.9]
 ```
 
 **Pitfalls.** The axes must be the criteria the summary actually uses; inventing a plausible second
@@ -137,12 +138,12 @@ arrived late, a question that was closed. The reader needs the order of the *thi
 in the world.
 
 ```mermaid
-%% source: qa.md Q1-Q14 的日期與 summary.md 尚未確立的
+%% source: qa.md dates of Q1-Q14 and summary.md Not yet established
 timeline
-  title 這個想法怎麼長出來的
-  2026-11-16 首次 : 一句話提出 : 只講了要賣
-  2026-11-16 稍後 : 判準出現 : 誰簽約成為門檻
-  2026-11-17 : 疑慮成形 : 付錢與使用分離
+  title how this thought grew
+  2026-11-16 first : one line stated it : only said it should be sold
+  2026-11-16 later : criterion appears : who signs becomes the threshold
+  2026-11-17 : doubt takes shape : paying and using are separate
 ```
 
 **Pitfalls.** Dates come from the record, never from memory. A timeline of *decisions* is a
@@ -154,28 +155,28 @@ row into a paragraph.
 ## 6. `sequenceDiagram` — who does what, in what order
 
 **Choose it when** the summary has more than one actor and the order of their actions decides the
-outcome: 「客戶 A 先確認，供應方才報價」.
+outcome: "the customer confirms first, and only then does the supplier quote".
 
 ```mermaid
-%% source: summary.md 尚未確立的 (誰簽合約) + 詞的用法 (使用者)
+%% source: summary.md Not yet established (who signs the contract) + Term usage (the user)
 sequenceDiagram
   autonumber
-  participant U as 使用者
-  participant B as 財務部門
-  participant V as 我方
-  U->>V: 提出需求
-  V-->>U: 說明範圍
-  U->>B: 轉交採購
-  B->>V: 要求報價與合約主體
-  Note over B,V: 合約主體在這一步才出現
-  alt 財務簽約
-    V-->>B: 合約
-  else 使用者簽約
-    B-->>V: 退回
+  participant U as the user
+  participant B as finance
+  participant V as us
+  U->>V: raises the need
+  V-->>U: sets out the scope
+  U->>B: hands it to procurement
+  B->>V: asks for a quote and a contracting party
+  Note over B,V: the contracting party appears only at this step
+  alt finance signs
+    V-->>B: contract
+  else the user signs
+    B-->>V: sends it back
   end
 ```
 
-**Pitfalls.** `participant X as 名稱` is required to avoid the box being the raw id. `alt/else/end`
+**Pitfalls.** `participant X as Name` is required to avoid the box being the raw id. `alt/else/end`
 must be balanced or the whole block fails. A sequence diagram of one actor is a flowchart.
 
 ---
@@ -186,14 +187,14 @@ must be balanced or the whole block fails. A sequence diagram of one actor is a 
 question is "what may happen next from here".
 
 ```mermaid
-%% source: summary.md 尚未確立的 (未決定/暫停) 
+%% source: summary.md Not yet established (undecided / on hold)
 stateDiagram-v2
-  [*] --> 未決定
-  未決定 --> 有疑慮: 弄清付錢與使用分離
-  有疑慮 --> 暫停: 簽約人無法確定
-  有疑慮 --> 可談: 簽約人是使用者
-  暫停 --> 未決定: 第二批客戶出現
-  可談 --> [*]: 合約成立
+  [*] --> Undecided
+  Undecided --> Doubtful: clarify that paying and using are separate
+  Doubtful --> OnHold: the signer cannot be settled
+  Doubtful --> Discussable: the signer is the user
+  OnHold --> Undecided: a second cohort appears
+  Discussable --> [*]: contract agreed
 ```
 
 **Pitfalls.** Transitions carry the trigger after `:`; a bare `A --> B` names no cause. Terminal
@@ -207,12 +208,12 @@ states need `--> [*]`, otherwise the graph reads as if the process continues.
 effort. One dimension only; the reader needs shares, not sequence.
 
 ```mermaid
-%% source: summary.md 現在確立的 (第一批客戶的比重)
+%% source: summary.md Established (the first cohort's share)
 pie showData
-  title 這個月注意力的分配
-  "第一批客戶" : 60
-  "第二種客戶" : 25
-  "未分類" : 15
+  title this month's attention
+  "first cohort" : 60
+  "second kind of customer" : 25
+  "not yet classified" : 15
 ```
 
 **Pitfalls.** `pie` cannot show change over time or comparison across two wholes — that is two pies
@@ -243,9 +244,9 @@ summary deliberately does not become.
 | Symptom | Cause | Form |
 | --- | --- | --- |
 | whole block rejected | an unbalanced `end` in `flowchart`, `alt` in `sequenceDiagram` | count them |
-| label truncated at a bracket | `(`, `[`, `]`, `:`, `|` unquoted | `A["成本 (低)"]` |
+| label truncated at a bracket | `(`, `[`, `]`, `:`, `|` unquoted | `A["cost (low)"]` |
 | mindmap in the wrong shape | indentation drift | every child indents exactly one level |
 | quadrant points swapped | coordinates are `[x, y]` with x first | `"name": [0.2, 0.9]` = low x, high y |
-| state names collide | two states with the same text | `state "未決定" as s1` |
+| state names collide | two states with the same text | `state "undecided" as s1` |
 | timeline rows merge | a colon inside a field | keep fields colon-free, or quote the row |
 | renderer reports nothing, file absent | older renderer rejects the type | stay in the stable tier |

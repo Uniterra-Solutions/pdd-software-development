@@ -1,8 +1,8 @@
 # The subagent brief, and the report it owes back
 
-One subagent, one directory. The brief gives paths, never pasted bodies — the same rule `pdd-implement`
-follows, for the same reason: a second copy of the contract drifts, and implementation follows one copy while
-acceptance reads the other.
+One subagent, one directory. The brief gives paths, never pasted bodies — the same rule
+`pdd-implement` follows, for the same reason: a second copy of the contract drifts, and
+implementation follows one copy while acceptance reads the other.
 
 ## 1. The brief
 
@@ -42,12 +42,13 @@ stop when:   an entry point cannot be identified; a trigger cannot be resolved; 
 report:      §2 of this file, raw output pasted where a command was run
 ```
 
-`test -f` every path in the brief before dispatch, including the three rule files and the template. A wrong
-path blocks the subagent at its opening move, and it will report "the task is unclear" rather than "the path is
-wrong".
+`test -f` every path in the brief before dispatch, including the three rule files and the template.
+A wrong path blocks the subagent at its opening move, and the subagent will report "the task is
+unclear" rather than "the path is wrong".
 
-Note whether the owned `AGENTS.md` exists before dispatch, and what its provenance commit is. A file that changed shape during the
-study was edited by someone else, and the finding no longer describes what is on disk.
+Note whether the owned `AGENTS.md` exists before dispatch, and what the file's provenance commit is.
+An `AGENTS.md` that changed shape during the study was edited by someone else, and the finding no
+longer describes what is on disk.
 
 ## 2. The report
 
@@ -66,46 +67,49 @@ wrote:           {exactly one path}
 touched anything else: no
 ```
 
-Four parts of that report are load-bearing:
+Four parts of the report are load-bearing:
 
-- **excluded conditionals, with reasons.** This is what distinguishes "there is no branch here" from "nobody
-  looked". An inventory that silently drops half of a `match` looks the same as a complete one.
-- **unknown triggers, with the searches.** A gap that names what was tried is usable; a guessed trigger reads
-  as evidence and gets used.
-- **nested root candidates, with the entry point.** This is the input to the next round; a directory name is
-  not a candidate, an entry point is.
-- **render run: yes/no.** A lint and a render are different strengths of evidence; the reader is entitled to
-  know which one they got.
+- **excluded conditionals, with reasons.** The reasons are what distinguish "there is no branch
+  here" from "nobody looked"; an inventory that silently drops half of a `match` looks the same as a
+  complete one.
+- **unknown triggers, with the searches.** A gap that names what was tried is usable; a guessed
+  trigger reads as evidence and gets used.
+- **nested root candidates, with the entry point.** The candidates are the input to the next round;
+  a directory name is not a candidate, an entry point is.
+- **render run: yes/no.** A lint and a render are different strengths of evidence; the reader is
+  entitled to know which one the report carries.
 
 ## 3. Round 2 and deeper
 
-The same brief, plus its parent's file as a read-only input and three extra obligations:
+The same brief, plus the parent's file as a read-only input and three extra obligations:
 
-1. **Verify, do not inherit.** Every parent claim about this directory is checked against the code; a claim
-   that holds is not re-copied into the child file (the parent keeps it), and a claim that fails is reported.
-2. **Stay below the boundary.** Branches the parent already records at the handoff stay in the parent; the
-   child records what happens after the handoff. Neither file duplicates the other's rows.
-3. **Do not re-study the parent.** If answering a question requires the parent's entry points, the answer
-   belongs to the parent's file, and the child reports it instead of writing it.
+1. **Verify, do not inherit.** Every parent claim about this directory is checked against the code;
+   a claim that holds is not re-copied into the child file (the parent keeps it), and a claim that
+   fails is reported.
+2. **Stay below the boundary.** Branches the parent already records at the handoff stay in the
+   parent; the child records what happens after the handoff. Neither file duplicates the other's
+   rows.
+3. **Do not re-study the parent.** If answering a question requires the parent's entry points, the
+   answer belongs to the parent's file, and the child reports it instead of writing it.
 
 ## 4. Why one directory per subagent
 
-- **Attribution.** A wrong row names one directory, one subagent, one file — so the fix is a re-dispatch, not an
-  investigation.
-- **Reading depth.** A subagent given five members reads the first properly, skims the second and infers the
-  rest; the inference is indistinguishable from the reading in the report.
-- **Write safety.** One directory is one writer. Two subagents on one `AGENTS.md` produce a file that is
-  half one reading and half another, with no way to tell which sentence came from where.
-- **Parallel cost.** The marginal cost of a subagent is a dispatch; the marginal cost of a merged one is an
-  inventory nobody can check.
+- **Attribution.** A wrong row names one directory, one subagent, one file — so the fix is a
+  re-dispatch, not an investigation.
+- **Reading depth.** A subagent given five members reads the first properly, skims the second and
+  infers the rest; the inference is indistinguishable from the reading in the report.
+- **Write safety.** One directory is one writer. Two subagents on one `AGENTS.md` produce a file
+  that is half one reading and half another, with no way to tell which sentence came from where.
+- **Parallel cost.** The marginal cost of a subagent is a dispatch; the marginal cost of a merged
+  one is an inventory nobody can check.
 
-Large members are split by entry point, and the split keeps one writer: several subagents may each produce a
-branch table for one entry point, and exactly one of them assembles the file from those tables. The assembler
-owns the file; the others own tables, and their reports say so.
+Large members are split by entry point, and the split keeps one writer: several subagents may each
+produce a branch table for one entry point, and exactly one of them assembles the file from those
+tables. The assembler owns the file; the other subagents own tables, and their reports say so.
 
 ## 5. The delta brief
 
-Dispatched by Workflow B, one per unit that moved. Same shape as §1, three extra fields, and no freedom
+Workflow B dispatches one per unit that moved. Same shape as §1, three extra fields, and no freedom
 about what may change.
 
 ```
@@ -162,9 +166,9 @@ wrote:            {exactly one path}
 touched anything else: no
 ```
 
-`rows unchanged` is the load-bearing line. It is the only evidence that the subagent read the diff rather
-than the tree, and a report without it cannot be told apart from a rebuild — the two produce the same file
-and the same self-assessment.
+`rows unchanged` is the load-bearing line: the line is the only evidence that the subagent read the
+diff rather than the tree, and a report without the line cannot be told apart from a rebuild — the
+two produce the same file and the same self-assessment.
 
-A refresh that changes no row still writes its report: `rows unchanged: {all}`, provenance bumped. That is a
-result, not a no-op, and the main agent records it in the commit message.
+A refresh that changes no row still writes a report: `rows unchanged: {all}`, provenance bumped. The
+empty diff is a result, not a no-op, and the main agent records that result in the commit message.

@@ -1,8 +1,8 @@
 # The `AGENTS.md` format
 
-One file per studied directory. Its reader is an agent that is about to change code in that directory and has
-thirty seconds; its second reader is a human onboarding. Everything in it is either a claim about present
-behaviour with a citation, or a pointer to a child file.
+One file per studied directory. The file's reader is an agent about to change code in that directory, with
+thirty seconds to spare, and the file's second reader is a human onboarding. Every line in the file is either a
+claim about present behaviour with a citation or a pointer to a child file.
 
 ## 1. Required shape
 
@@ -46,9 +46,9 @@ The commands that exercise this directory, cheapest first: build, one suite, one
 
 ## Nested package roots
 
-| Path | Why it is a separate unit | Round |
-| --- | --- | --- |
-| `src/server/` | own router and own handler set | 2 |
+| Path | The entry point the child owns |
+| --- | --- |
+| `src/server/` | its own router and handler set |
 
 Or `None — this directory is a leaf; no deeper unit owns an entry point.`
 
@@ -56,17 +56,16 @@ Or `None — this directory is a leaf; no deeper unit owns an entry point.`
 
 - generated: `<40-char commit>` @ `<YYYY-MM-DD>`
 - by: `pdd:study` round `{n}`
-- re-check: `git log -1 --format=%h` against `generated:`, then `git diff --name-only {base} HEAD -- {unit}`
 <!-- study:end -->
 ```
 
-Everything between the two markers is generated and may be replaced wholesale on a re-run. Everything outside
-them is human-owned and is never touched.
+Everything between the two markers is generated and may be replaced wholesale on a re-run, and everything
+outside the markers is human-owned and is never touched.
 
 ## 2. The marked-block rule
 
-`AGENTS.md` is a file humans also write — onboarding notes, dos and don'ts, contacts. A tool that overwrites it
-destroys the only part with a maintainer. So:
+`AGENTS.md` is a file humans also write — onboarding notes, dos and don'ts, contacts — and a tool that
+overwrites the file destroys the only part with a maintainer. So:
 
 - **no file → create it** with the block, in the shape above;
 - **file exists without markers → append** the block at the end, after one blank line, leaving every existing
@@ -83,11 +82,10 @@ was true at `{commit}`" is a property of the generated block, not of the file.
 
 ## 3. Provenance and staleness
 
-- `generated: {commit} @ {date}` — the tree the study read. Without it a file cannot be distinguished from one
-  written against code that no longer exists.
+- `generated: {commit} @ {date}` — the tree the study read. Without the commit, a reader cannot tell the file
+  apart from a file written against code that no longer exists.
 - `by: pdd:study round {n}` — which round produced it, so a later reader knows whether a nested directory was
   ever studied.
-- `re-check: …` — the exact command that re-verifies citations, so "is this file still true?" is one paste.
 
 Re-running after the code moved is a diff question, not a rebuild question:
 
@@ -116,10 +114,10 @@ true, and neither is a copy of the other.
 
 ## 5. Language and verbatim identifiers
 
-Write in the language the repository's existing documentation uses — an English repo gets English, a Chinese
-repo gets Chinese — because a file an agent reads is also a file a human reviewer reads. Identifiers, paths,
-config keys, enum variants and predicates stay verbatim, in backticks, in whatever the surrounding language is.
-Translating `Mode::Stream` into prose is how a citation stops being resolvable.
+The study writes in the language the repository's existing documentation uses — an English repo gets English
+and a Chinese repo gets Chinese — because an agent reads the file and a human reviewer reads the file too.
+Identifiers, paths, config keys, enum variants and predicates stay verbatim, in backticks, in whatever the
+surrounding language is. Translating `Mode::Stream` into prose is how a citation stops being resolvable.
 
 ## 6. What does not belong in the file
 
@@ -127,8 +125,9 @@ Translating `Mode::Stream` into prose is how a citation stops being resolvable.
   what is, and the closest it comes to advice is a `traps` entry naming a consequence.
 - **Feature history.** "Added in 2023 for the partner integration" cannot be verified from the tree and ages
   badly; a commit reference in `notes` is the checkable version.
-- **Architecture claims nobody checks.** If a rule matters, cite the line that enforces it. If no line enforces
-  it, it is an aspiration; say so in `Invariants` with `not enforced`, and let the reader decide.
+- **Architecture claims nobody checks.** If a rule matters, the row cites the line that enforces the rule; if
+  no line enforces the rule, the rule is an aspiration, and the row says `not enforced` in `Invariants` and
+  lets the reader decide.
 - **The whole branch table of a child.** That is what the child file is for.
 
 ## 7. The delta write
@@ -149,18 +148,17 @@ Two write rules follow from that:
 - **Preservation.** A row whose cited file ended the window unchanged is copied byte for byte — id, cells,
   spelling, notes. Rewording it is a claim that the code changed, and the diff says it did not.
   `git diff -- {file}`, read before the refresh is committed, shows whether such a row moved or vanished.
-- **Provenance.** `generated:` keeps its shape, because that is what the recon greps for; the refresh records
-  where it came from on the next line:
+- **Provenance.** `generated:` keeps its shape, because that is what the recon greps for, and the refresh
+  records the base on the next line:
 
 ```markdown
 - generated: `{head sha}` @ `<YYYY-MM-DD>`
 - by: `pdd:study delta <base8>..<head8>`
-- re-check: `git log -1 --format=%h` against `generated:`, then `git diff --name-only {base} HEAD -- {unit}`
 ```
 
 `round {n}` belongs to a first study. A file refreshed twice carries the latest base, and the chain of earlier
 bases lives in `git log -p -- {unit}/AGENTS.md`, which is where a reader looking for history should end up.
 
-The block is still generated, so replacing it wholesale is not a violation in itself — the content is what
-must not move. The distinction matters because a human merges this file: a diff of six rows is reviewable, a
-regenerated block is not, and the second one hides the sentence that actually changed.
+The block is still generated, so replacing the block wholesale is not a violation in itself — the content is
+what must not move. The distinction matters because a human merges this file: a diff of six rows is
+reviewable, and a regenerated block hides the sentence that actually changed.

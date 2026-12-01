@@ -1,7 +1,7 @@
 ---
 name: study
 description: "Use when a repo's business branches must become AGENTS.md."
-version: 2.1.2
+version: 2.2.0
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -13,14 +13,19 @@ metadata:
 
 # Study a codebase — every business branch becomes a cited AGENTS.md
 
-`pdd-study` reconstructs what a repository actually does, branch by branch, and leaves the result where an
-agent will read it: one `AGENTS.md` per workspace member and per package root, each carrying a branch table,
-a mermaid graph of the paths that select those branches, and a provenance block.
+`pdd-study` writes the file an agent reads before the agent changes a directory. One `AGENTS.md` sits at
+every workspace member and every package root, and the file answers three questions about its directory:
+what callers get from the directory, which path a request takes through the directory's code, and what the
+directory assumes will not break. Two more facts make the file usable: the cheapest command that exercises
+the directory, and the commit the file was written against. An agent that opens the file changes code without
+reading the tree, and an agent that opens a wrong file makes a wrong change. Every section serves one of those
+five facts or points at the child file that owns the detail, and content that serves none is not written.
 
 The unit of work is the **member**, and the unit of correctness is the **branch**. One subagent studies one
-member: it reads that member's entry points, follows each conditional to the behaviour behind it, and writes
-down the trigger for each. The main agent accepts nothing on a self-report — it re-resolves every cited
-`file:line` itself — and at the end writes a root `AGENTS.md` that indexes every file the rounds produced.
+member: the subagent reads the member's entry points, follows each conditional to the behaviour behind the
+conditional, and writes down the trigger. The main agent accepts no self-report, because the main agent
+re-resolves every cited `file:line` itself. At the end the main agent writes a root `AGENTS.md` that indexes
+every file the rounds produced.
 
 ```
 {project_root}/AGENTS.md                    ← main agent: index of every AGENTS.md
@@ -29,20 +34,20 @@ down the trigger for each. The main agent accepts nothing on a self-report — i
 {member}/{package_root}/{deeper}/AGENTS.md  ← round 3, until no package root is left
 ```
 
-The second run is not a rebuild. When the files already exist, the skill runs as a **delta**: it takes
-every commit since each file's own recorded commit, sorts the changed paths by the unit that owns them,
-and dispatches one subagent per affected unit, which rewrites only the rows whose evidence moved. A
-first study is Workflow A; a refresh is Workflow B.
+A second run is not a rebuild. When the files already exist, the skill runs as a **delta**: the skill takes
+every commit since each file's own recorded commit, sorts the changed paths by the unit that owns each path,
+and dispatches one subagent per affected unit; that subagent rewrites only the rows whose evidence moved. A
+first study is Workflow A, and a refresh is Workflow B.
 
 ## Definitions
 
 | Term | Meaning |
 | --- | --- |
 | **member** | A directory that is a building or shipping unit: `crates/{name}`, `packages/{name}`, a Cargo workspace member, an npm/pnpm workspace package, a Python import package root under `src/`. One subagent studies one member. |
-| **package root** | A deeper directory inside a member that owns its own entry point and its own importable/buildable unit (`crates/api/src/server/` as a module tree, `packages/ui/src/components/` as a package root, `src/pkg/subpkg/`). It gets its own round and its own `AGENTS.md`. |
+| **package root** | A deeper directory inside a member that owns its own entry point and its own importable/buildable unit (`crates/api/src/server/` as a module tree, `packages/ui/src/components/` as a package root, `src/pkg/subpkg/`). The package root gets its own round and its own `AGENTS.md`. |
 | **business branch** | A decision whose outcome the caller can observe: a different response, a different side effect, a different on-disk artefact, a different failure. Not every `if` — §1 of `references/branch-inventory.md` is the test. |
-| **selection path** | The ordered conjunction of predicates that must hold for one entry point to reach one branch. Quoting those predicates is what makes a branch row decidable, and drawing them is what the mermaid graph is for. |
-| **trigger** | The predicate in code, quoted verbatim with `file:line`, plus any config key and default that participates. "When the user asks for a stream" is not a trigger; "`if req.mode == Mode::Stream` at `handlers.rs:88`, `default = Mode::Batch` at `config.rs:31`" is. |
+| **selection path** | The ordered conjunction of predicates that must hold for one entry point to reach one branch. A quoted predicate makes a branch row decidable, and the mermaid graph draws the conjunction that reaches the branch. |
+| **trigger** | The predicate in code, quoted verbatim with `file:line`, plus any config key and default that participates. A sentence of intent is not a trigger; the quoted predicate is, as in "`if req.mode == Mode::Stream` at `handlers.rs:88`, `default = Mode::Batch` at `config.rs:31`". |
 | **delta** | A refresh of a knowledge base that already exists: every commit since each file's own recorded commit, classified by the unit that owns each changed path, with only the rows whose evidence moved rewritten. Workflow B. |
 
 ## When to use
@@ -52,15 +57,15 @@ first study is Workflow A; a refresh is Workflow B.
 - The knowledge base already exists and the tree has moved since: Workflow B re-derives the rows the diff
   touches and leaves every other row verbatim.
 - A branch inventory is wanted as evidence: what the code does today, quoted, before a plan rewrites it.
-- Onboarding documentation is wanted that survives re-generation (`pdd-study` re-runs replace only its own
-  marked block, never human-written text).
+- The file doubles as onboarding documentation, and `pdd-study` re-runs replace only the marked block and
+  never the human-written text.
 - Handoff: a single file's control flow, one function's contract, or a design document belongs elsewhere —
   this skill maps directories, not ideas.
 
 ## Preconditions
 
-- The repo is on disk and readable. The study is **read-only with respect to production code**: the only
-  files this skill writes are `AGENTS.md` files, one per studied directory, plus the root index.
+- The repo is on disk and readable. The study touches no production file: this skill writes `AGENTS.md`
+  files, one per studied directory, plus the root index.
 - A build that would mutate artefacts is not run. Entry points are read, not exercised, unless a cheap
   read-only command exists to confirm one (`--help`, a route table dump, a test that names its cases).
 - Git is available: the provenance block records the commit the study was made from, and re-running needs to
@@ -73,9 +78,10 @@ first study is Workflow A; a refresh is Workflow B.
 
 ### 0. Recon: enumerate members and package roots (main agent, cheap)
 
-Build one row per candidate member and package root — `path`, `kind` (`cargo-member` / `npm-package` /
-`py-root` / `go-module` / `other`), `depth`, `loc`, existing `AGENTS.md` / `CLAUDE.md`, entry-point
-candidates, and `round` (`1 + the number of enclosing units`, so the plan comes out of the table directly):
+The main agent builds one row per candidate member and package root — `path`, `kind` (`cargo-member` /
+`npm-package` / `py-root` / `go-module` / `other`), `depth`, `loc`, existing `AGENTS.md` / `CLAUDE.md`,
+entry-point candidates, and `round` (`1 + the number of enclosing units`, so the round plan comes out of the
+table directly):
 
 - **members are the manifests** — `git ls-files '*Cargo.toml' '*package.json' '*pyproject.toml' '*go.mod'`
   names every candidate, and the directory holding each file is the member, unless that file carries a
@@ -88,11 +94,12 @@ candidates, and `round` (`1 + the number of enclosing units`, so the plan comes 
   own `__main__`, a directory whose siblings all carry manifests), with the evidence for calling it a member
   written beside the path.
 
-Read the table before dispatching anything: it decides the number of rounds. A directory that is not a unit
-of behaviour (generated code, `examples/`, vendored third-party trees) is removed from the round plan, with
-the reason.
+The main agent reads the table before dispatching anything, because the table decides the number of rounds.
+A directory that is not a unit of behaviour (generated code, `examples/`, vendored third-party trees) is
+removed from the round plan, with the reason.
 
-The round plan is the contract for the rest of the skill. Write it down in the run ledger:
+The round plan is the contract for the rest of the skill, so the main agent writes the round plan into the
+run ledger:
 
 ```
 round 1: {member} … ({n} subagents, one each)
@@ -100,8 +107,9 @@ round 2: {member}/{package_root} … ({m} subagents)   ← only what round 1 rep
 round 3: …
 ```
 
-Round 2 cannot be planned before round 1 finishes: a nested package root is discovered by reading the
-member's own tree, and inventing it from directory names alone produces rounds for things that are not units.
+Round 2 cannot be planned before round 1 finishes, because a nested package root is discovered by reading
+the member's own tree, and a round planned from directory names alone produces rounds for things that are not
+units.
 
 ### 0b. The machine pass (optional — Rust and TypeScript)
 
@@ -116,37 +124,37 @@ python3 scripts/branch_map_ts.py --member packages/ui --select 'src/**'
 ```
 
 The table is a lower bound and a disposition list, not the inventory. `purity: pure` means the trigger is
-a function of the arguments; `reads object state` means it also depends on the receiver; `impure` means
-this file cannot answer the trigger question at all. Hand it to the subagent as evidence to dispose of —
-every site becomes a row, is merged into a row, or is excluded with a reason — and never paste it into
-`AGENTS.md`, where a row must state a behaviour no parser can name.
+a function of the arguments; `reads object state` means the trigger also depends on the receiver; `impure`
+means this file cannot answer the trigger question at all. The main agent hands the table to the subagent as
+evidence to dispose of — every site becomes a row, is merged into a row, or is excluded with a reason — and
+the table never enters `AGENTS.md`, where a row must state a behaviour no parser can name.
 `references/branch-extraction.md` carries the row schema, the closure vocabulary and the constructs the
-pass cannot see (data-driven routing, macros, computed dispatch). It is an aid, not a gate: a unit
-studied without it is still acceptable, and a unit studied with it must still account for the media the
-pass never read.
+pass cannot see (data-driven routing, macros, computed dispatch). The pass is an aid rather than a gate: a
+unit studied without the pass is still acceptable, and a unit studied with the pass still accounts for the
+constructs the pass never read.
 
 ### 1. Round 1: one subagent per member
 
-Dispatch with `subagent`, one task per member, in a single call. Each brief is path-shaped
-(`references/subagent-brief.md`); each subagent is read-only except for the one `AGENTS.md` path it owns and
-produces three things:
+The main agent dispatches with `subagent`, one task per member, in a single call. Each brief is
+path-shaped (`references/subagent-brief.md`), and each subagent is read-only except for the one `AGENTS.md`
+path the subagent owns. The subagent produces three things:
 
 1. the **branch inventory** table (`references/branch-inventory.md`);
 2. the **selection-path graph** in mermaid, one graph per entry point (`references/mermaid-selection-path.md`);
 3. `{member}/AGENTS.md`, assembled by `references/agents-md-format.md`.
 
-Its brief carries the survey procedure (`references/branch-survey.md`) and the diagram guide
-(`references/diagram-choice.md`), which are the two places a cartographer drifts: the first into linear reading,
-the second into drawing a picture of the code.
+The brief carries the survey procedure (`references/branch-survey.md`) and the diagram guide
+(`references/diagram-choice.md`), because a study drifts in two places: into linear reading, and into a
+picture of the code that shows no selection.
 
-Its report also names the nested package roots it found, the cross-member dependencies it saw, and the
-branches whose trigger it could not resolve. Those three lists are the input to the next phase — a round-1
-subagent reports nested roots, it does not study them, because one subagent per directory is what keeps the
-owned set to one directory.
+The report also names the nested package roots the subagent found, the cross-member dependencies the
+subagent saw, and the branches whose trigger the subagent could not resolve. Those three lists feed the next
+phase, and a round-1 subagent reports nested roots without studying them, because one subagent per directory
+is what keeps the owned set to one directory.
 
 **One member per subagent is the whole point.** A subagent given three members reads the first, skims the
-second and infers the third, and its report cannot be attributed when one of the three is wrong. The cost of
-the extra subagent is a dispatch; the cost of a merged one is an inventory nobody can trust.
+second and infers the third, and the report cannot be attributed when one of the three is wrong. An extra
+subagent costs one dispatch, and a merged subagent costs an inventory nobody can trust.
 
 ### 2. Rounds 2..N: nested package roots
 
@@ -161,10 +169,10 @@ decision, and an unrecorded decision is indistinguishable from an omission. Ever
 is another round: `src/`, `crates/`, `packages/` nesting is common enough that a fixed two-round rule will
 miss the third level.
 
-A round-N subagent is given its parent's inventory as a read-only input and one extra obligation: where the
-parent's table claims a behaviour and the code contradicts it, it reports the contradiction rather than
-silently writing a different answer. Two files disagreeing is a finding for the main agent, not something a
-subagent fixes by choosing the more recent reading.
+A round-N subagent receives its parent's inventory as a read-only input and one extra obligation: where the
+parent's table claims a behaviour and the code contradicts the claim, the subagent reports the contradiction
+rather than writing a different answer. Two files disagreeing is a finding for the main agent, and no
+subagent settles the disagreement by choosing the more recent reading.
 
 ### 3. Acceptance: the main agent re-resolves every citation
 
@@ -187,14 +195,15 @@ acceptance and its own commit.
 ### 4. The root index
 
 When every round is accepted, the main agent writes `{project_root}/AGENTS.md`: the index of every
-`AGENTS.md` in the tree, one row each — path, the member's one-line scope, the entry points it owns, the
-count of branches — plus the repository-level facts no member owns (build system, toolchain pin, how to run
-one member's tests, where the shared fixtures live).
+`AGENTS.md` in the tree, one row each — path, the member's one-line scope, the entry points the member owns,
+the count of branches — plus the repository-level facts no member owns (build system, toolchain pin, how to
+run one member's tests, where the shared fixtures live).
 
 Two rules make the index useful rather than decorative:
 
-- **the index points, it does not duplicate.** A sentence that also appears in a member's file will drift
-  from it; the root carries the map and the cross-member rules, each child carries its own detail.
+- **the index points, and the index does not duplicate.** A sentence that also appears in a member's file
+  drifts from the member's copy, so the root carries the map and the cross-member rules while each child
+  carries its own detail.
 - **the index is generated from `git ls-files`, not from memory.** Compare both directions before accepting:
   `git ls-files '*AGENTS.md'` against the paths the index names, and the paths the index names against the
   tree. A file the index omits and a row naming a deleted file are one defect seen from two sides.
@@ -202,14 +211,14 @@ Two rules make the index useful rather than decorative:
 ## Workflow B — delta refresh (the knowledge base already exists)
 
 Entry condition: `AGENTS.md` files that carry a study block and a resolvable `generated:` commit. The
-question is no longer "what does this repository do" but "what does it do now that those files do not
-say", and it is answered with one diff per unit instead of one study per unit. §1–§11 of
+question is now "what does the repository do that those files do not say", and one diff per unit answers the
+question instead of one study per unit. §1–§11 of
 `references/delta-refresh.md` is the procedure in full; the steps below are the dispatch.
 
 ### 5. Delta recon: the ledger is the refresh's round plan
 
-Derive the ledger yourself, one row per recorded unit — `unit`, the `base` its provenance names, commits
-since, touched paths, `status`:
+The main agent derives the ledger, one row per recorded unit — `unit`, the `base` its provenance names,
+commits since, touched paths, `status`:
 
 ```
 grep -rH --include=AGENTS.md 'generated:' .        # unit → base sha and date
@@ -227,23 +236,23 @@ amounts; a repository-wide base either re-dispatches units whose claims are stil
 moved after their own base.
 
 **Two diffs, because they answer two questions.** `touched` is every path named by any commit in
-`base..HEAD` plus the working tree; `net` is the base against the working tree. Dispatch reads `touched`
-— a handler added in one commit and deleted in the next is still work the inventory predates. Row
-preservation reads `net` — a branch renamed twice and renamed back allows no row to be rewritten. Dispatch
-reads `touched`; every preservation claim is then checked with `net`.
+`base..HEAD` plus the working tree; `net` is the base against the working tree. Dispatch reads `touched`,
+because a handler added in one commit and deleted in the next is still work the inventory predates. Row
+preservation reads `net`, because a branch renamed twice and renamed back allows no row to be rewritten, and
+every preservation claim is then checked against `net`.
 
-Read the table before dispatching. It decides how many subagents there are, and a unit that is `current`
-gets none: a rewrite whose content does not change buries the drift that does.
+The main agent reads the table before dispatching, because the table decides how many subagents there are.
+A unit that is `current` gets none: a rewrite whose content does not change buries the drift that does.
 
 ### 6. Classify every touched path: the deepest recorded unit owns it
 
 `crates/api/src/server/handlers.rs` belongs to `crates/api/src/server`, not to `crates/api`, even though
-the parent's directory contains it. Two exceptions keep the rule honest:
+the parent's directory contains the file. Two exceptions keep the rule honest:
 
-- a parent is refreshed when a file **it cites itself** moved, even inside a child's tree — the script
-  reports those as `also cites, and it moved`. A handoff row cites a line in the child's directory.
+- a parent is refreshed when a file **the parent cites itself** moved, even inside a child's tree, and the
+  script reports those as `also cites, and it moved`; a handoff row cites a line in the child's directory.
 - a path under no unit and under no discovered member is the **root bucket**: the main agent's own work,
-  because the root index is its artefact.
+  because the root index is the main agent's artefact.
 
 | Bucket | Test | Who acts |
 | --- | --- | --- |
@@ -252,25 +261,25 @@ the parent's directory contains it. Two exceptions keep the rule honest:
 | retire | an `AGENTS.md` is gone and its directory too | the main agent edits the root index |
 | root | path named by no unit | the main agent: root index, or nothing |
 
-`missing-file` — an `AGENTS.md` gone while its directory stands — is not a retirement. It is a directory
-that is now unstudied, and it is reported, not edited around.
+`missing-file` — an `AGENTS.md` gone while its directory stands — is not a retirement: the directory is now
+unstudied, and the main agent reports the gap rather than editing around it.
 
 ### 7. Dispatch one subagent per affected unit
 
 The delta brief is `references/subagent-brief.md` §5: the round-1 fields plus `base: {sha}`, the unit's
-touched paths, and the diff-scoped obligations. In waves of about eight if there are more, deepest units
-first, so a parent's brief names a child that already exists.
+touched paths, and the diff-scoped obligations. The main agent dispatches in waves of about eight when the
+units outnumber that, deepest units first, so a parent's brief names a child that already exists.
 
 The obligations that make a refresh checkable rather than a rewrite:
 
-- **read the diff before the code** — `git log -p {base}..HEAD -- {unit}` then the files it names; the
-  diff says where to look, and reading the whole unit again is how rows get silently re-derived;
+- **read the diff before the code** — `git log -p {base}..HEAD -- {unit}` then the files the diff names;
+  the diff says where to look, and reading the whole unit again is how rows get silently re-derived;
 - **every row whose cited file ended the window unchanged is copied verbatim** — id, cells, spelling;
 - **ids are stable**: a new branch takes the next free id, an existing id is never renumbered, and a
   branch that no longer exists is removed and named in the report, its id retired and not reused;
 - **provenance moves to HEAD** — `generated: {sha} @ {date}` stays the exact line the §5 recon greps for,
-  plus `by: pdd-study delta <base8>..<head8>` — even when no row changed, because that commit is the
-  record that someone looked;
+  plus `by: pdd-study delta <base8>..<head8>`, even when no row changed, because the commit records that a
+  reader looked;
 - **the sections nobody touched are not rewritten**, so the diff of the knowledge base reads as the diff
   of the code.
 
@@ -278,7 +287,7 @@ A `new` unit gets the round-1 brief, not this one: there is nothing to diff agai
 
 ### 8. Delta acceptance: nothing stale, no row lost
 
-Three reads, run before the refresh is committed because each compares against the committed version:
+Three reads run before the refresh is committed, because each read compares against the committed version:
 
 ```
 git diff --name-only {base} HEAD -- {unit}     # the unit moved → this file must differ
@@ -287,12 +296,16 @@ git ls-files '*AGENTS.md'                      # every file the root index names
 ```
 
 A file whose unit moved but whose content is byte-identical is a failed refresh; a file whose unit did not
-move but whose rows changed is a silent rewrite (`git diff -- {file}` names the rows); a knowledge-base file
-gone from disk while the root index still names it is a `missing-file`. Once the three reads are clean, one
-commit per unit — `{unit}: study delta <base8>..<head8> — +{n} rows, ~{m} updated, -{k} retired` — which is
-the durable record of what was read.
+move but whose rows changed is a silent rewrite, and `git diff -- {file}` names the rows; a knowledge-base
+file gone from disk while the root index still names it is a `missing-file`. Once the three reads are clean,
+one commit per unit records what was read:
+`{unit}: study delta <base8>..<head8> — +{n} rows, ~{m} updated, -{k} retired`.
 
 ## Acceptance
+
+Acceptance asks one question first: can an agent that opens the file name the directory's job, the branch a
+request takes, and the rule an innocent edit would break, without reading the directory first? The items
+below test that question.
 
 Structural (main agent, one pass per file):
 
@@ -423,7 +436,6 @@ Delta refresh adds the three reads of §8 and five judgement items:
 
 ## Verification
 
-
 > A gate is only a gate while it can fail for the right reason. Before trusting a green run:
 > `skill("pdd-report")`, then read `references/gate-discipline.md`.
 
@@ -454,8 +466,8 @@ Delta refresh adds the three reads of §8 and five judgement items:
 
 - `references/branch-inventory.md` — what counts as a business branch, the row schema, trigger form,
   cross-member and unreachable handling.
-- `references/branch-survey.md` — the field procedure: survey order, grep cheat sheet per ecosystem, the six
-  counts that mean the survey is done, and the anti-patterns that cost the most time.
+- `references/branch-survey.md` — the field procedure: survey order, grep cheat sheet per ecosystem, the
+  checklist that marks the survey done, and the anti-patterns that cost the most time.
 - `references/diagram-choice.md` — whether to draw at all, which shape answers which question, what each shape
   cannot show, and the rules that apply to every diagram.
 - `references/mermaid-templates.md` — rendered, copy-paste sources for the ten shapes that are worth drawing.

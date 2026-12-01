@@ -1,7 +1,7 @@
 ---
 name: report
 description: "Use when the process misfired: turn the incident into an anti-pattern."
-version: 1.0.0
+version: 1.0.1
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -27,7 +27,8 @@ the report about the process that was supposed to handle it.
 ## When to use
 
 - A skill in this plugin, or in `pdd`, produced a wrong or unusable result.
-- The user corrects the process rather than the content: 「你應該先…」「這一步不需要」「你怎麼會這樣做」.
+- The user corrects the process rather than the content: "you should have done X first", "this step is
+  not needed", "why would you do it that way".
 - A script's output contradicted reality — a render that reported success with no file, a checker that
   passed a broken artefact.
 - The same correction arrives a second time. That is the strongest trigger: the first time is noise,
@@ -58,10 +59,11 @@ Rules for this step:
 
 1. **Quote the guideline verbatim, with file and line.** `skills/refine/SKILL.md:64`. An incident
    reported from memory cannot be checked, and the fix will land in the wrong place.
-2. **Reconstruct what the agent believed at the time.** One declarative sentence: 「當時的讀法是
-   X，因為 SKILL.md 第 N 行寫 Y。」 The belief is the object of the fix, not the agent's character.
-3. **A gap is a finding, not a dead end.** 「沒有指引」 names where a rule should sit and what it must
-   say. The absence of an instruction is the most common cause and the easiest to fix.
+2. **Reconstruct what the agent believed at the time.** One declarative sentence: "At the time I read
+   it as X, because line N of SKILL.md says Y." The belief is the object of the fix, not the agent's
+   character.
+3. **A gap is a finding, not a dead end.** "There was no guidance" names where a rule should sit and
+   what it must say. The absence of an instruction is the most common cause and the easiest to fix.
 
 ## Step 2 — the anti-pattern
 
@@ -69,22 +71,22 @@ An anti-pattern is the incident with the specifics removed: repeatable, nameable
 a different task. Write it with six fields, no free prose:
 
 ```
-### AP-004 · 合併後才驗格式
+### AP-004 · Format checked only after the merge
 
-- 觸發：多個 subagent 的回報需要合成一份產物時
-- 錯誤動作：先把六份合成一份，再檢查格式
-- 為何看起來合理：合併像整理，檢查像挑錯；整理在前符合直覺
-- 正確動作：逐份對照規格驗一次，全部通過才合併
-- 可觀察徵兆：合併完成後才出現一輪格式修補
-- 來源：2026-11-16 refine 首次實戰
+- Trigger: when several subagent reports have to be combined into one artefact
+- Wrong move: merge the six into one first, then check the format
+- Why it looked reasonable: merging looks like tidying, checking looks like fault-finding; tidying first feels natural
+- Right move: check each report against the spec once, and merge only after all of them pass
+- Observable symptom: a round of format repairs appears after the merge is finished
+- Source: 2026-11-16, refine's first live run
 ```
 
 The abstraction test: **put the anti-pattern on a different task.** If a completely unrelated workflow
 would recognise itself in it, it is abstract enough. If it names a file, a product, or a date outside
-the 來源 field, it is still an incident, not a pattern.
+the source field, it is still an incident, not a pattern.
 
-Name it by the action, not by the character: 「合併後才驗格式」 describes what happened; 「粗心」 describes
-nobody and fixes nothing.
+Name it by the action, not by the character: "format checked after the merge" describes what happened;
+"carelessness" describes nobody and fixes nothing.
 
 ## Step 3 — one class of change
 
@@ -93,46 +95,47 @@ the choosing is the diagnostic work, and a report that proposes all four has not
 
 | Class | What it changes | Use it when | Cost |
 | --- | --- | --- | --- |
-| **流程改進** | the process itself: steps, gates, ownership, order | the same failure recurs across tasks, or a step necessarily produces it | highest — restructures the method, needs a version argument |
-| **提示改進** | one declarative sentence in the skill that states the correct action | the failure is local to one skill and one sentence prevents it | low |
-| **資訊改進** | knowledge written into context: how a tool behaves, what a term means, what the environment is | the agent acted on wrong or missing facts, and its judgement was fine | low |
-| **代碼改進** | a script's behaviour: its checks, its output, its failure reporting | the tool reported something untrue, or could have caught it and did not | medium |
+| **Process fix** | the process itself: steps, gates, ownership, order | the same failure recurs across tasks, or a step necessarily produces it | highest — restructures the method, needs a version argument |
+| **Prompt fix** | one declarative sentence in the skill that states the correct action | the failure is local to one skill and one sentence prevents it | low |
+| **Information fix** | knowledge written into context: how a tool behaves, what a term means, what the environment is | the agent acted on wrong or missing facts, and its judgement was fine | low |
+| **Code fix** | a script's behaviour: its checks, its output, its failure reporting | the tool reported something untrue, or could have caught it and did not | medium |
 
 Ask in this order, and stop at the first yes:
 
 1. **Can the correct action be stated in one declarative sentence that the agent will read before the
-   moment recurs?** If yes → 提示改進. This is the answer in most cases, and reaching past it is usually
-   over-engineering.
-2. **Was the agent's factual context wrong or missing?** If yes → 資訊改進. Distinguish this honestly
-   from 「I had the fact and chose otherwise」, which is a prompt problem.
+   moment recurs?** If yes → prompt fix. This is the answer in most cases, and reaching past it is
+   usually over-engineering.
+2. **Was the agent's factual context wrong or missing?** If yes → information fix. Distinguish this
+   honestly from "I had the fact and chose otherwise", which is a prompt problem.
 3. **Did a script assert something untrue, or stay silent where it could have failed loudly?** If yes
-   → 代碼改進.
+   → code fix.
 4. **Is this failure structural — repeated across tasks, or produced by the step order itself?** If yes
-   → 流程改進, and write the argument: the strongest version of the prompt-only fix, and why it does not
-   reach this class of failure.
+   → process fix, and write the argument: the strongest version of the prompt-only fix, and why it
+   does not reach this class of failure.
 
-**流程改進 carries a burden of proof.** Before it is chosen, build the best case for the cheaper fix
-and state the observation that defeats it. A process change proposed without that argument is a
+**A process fix carries a burden of proof.** Before it is chosen, build the best case for the cheaper
+fix and state the observation that defeats it. A process change proposed without that argument is a
 preference, and preferences accumulate into a method nobody follows.
 
 ## Step 4 — land it, then write it
 
 The improvement is applied in the same session, not queued:
 
-- **提示改進** — edit the skill's `SKILL.md` (or its reference) where the moment occurs, and bump that
-  skill's `version`. A rule added without a version bump cannot be told apart from one that was always
-  there.
-- **資訊改進** — write the fact into the place that will be read at the right time: the skill's
-  `references/`, the topic's 詞的定義, or the repo's environment note. State the fact, its source, and
-  the date it was checked.
-- **代碼改進** — fix the script, then add the case that would have caught it to the script's own
+- **Prompt fix** — edit the skill's `SKILL.md` (or its reference) where the moment occurs, and bump
+  that skill's `version`. A rule added without a version bump cannot be told apart from one that was
+  always there.
+- **Information fix** — write the fact into the place that will be read at the right time: the skill's
+  `references/`, the topic's term definitions, or the repo's environment note. State the fact, its
+  source, and the date it was checked.
+- **Code fix** — fix the script, then add the case that would have caught it to the script's own
   fixture or to a test. A checker that failed once silently is a checker with a missing case.
-- **流程改進** — restructure the steps, update every skill whose flow changed, and write the version
+- **Process fix** — restructure the steps, update every skill whose flow changed, and write the version
   history entry that explains what moved.
 
 Then write the report, and the regression criterion it ends on:
 
-> **回歸判準**：下次出現同一情境時，什麼可觀察的東西會不同。
+> **Regression criterion**: next time the same situation occurs, what observable thing will be
+> different.
 
 Without that sentence the fix cannot be verified, and the next session will re-litigate the incident
 from memory.
@@ -200,7 +203,7 @@ Never open an `[AP-…]` issue in the product repository the incident concerned.
 own defects; an anti-pattern filed there is invisible to the next session that needs it, and every later
 search for the mechanism starts in the wrong tracker.
 
-Record the outcome in the report's 落地 section and in the index row — `#<n>` for a comment,
+Record the outcome in the report's landing section and in the index row — `#<n>` for a comment,
 `<issue repo>#<n>` for a new issue. An issue number that lives only in the session is one nobody will find
 from the report.
 
@@ -228,15 +231,15 @@ Remove before the draft leaves the machine:
 
 Keep, because this is what the issue is for:
 
-- the **mechanism** and its **trigger**, in generic terms — 「a checker that both scopes the scan and
-  resolves relative citations with one flag」;
-- the **artefact class** — 「a per-directory agent-context file」, not a path inside a private repo;
-- the **symptom as observed**, not as narrated — 「nine files reported `does not exist` while the files
-  were present」;
+- the **mechanism** and its **trigger**, in generic terms — "a checker that both scopes the scan and
+  resolves relative citations with one flag";
+- the **artefact class** — "a per-directory agent-context file", not a path inside a private repo;
+- the **symptom as observed**, not as narrated — "nine files reported `does not exist` while the files
+  were present";
 - the **class of fix** and the **regression criterion**, which are already written abstractly.
 
-Substitute rather than delete: 「the host repo」, 「a subagent」, 「a checker script」, 「a private
-repository」. A scrubbed issue remains a complete lesson. If a sentence no longer makes sense without the
+Substitute rather than delete: "the host repo", "a subagent", "a checker script", "a private
+repository". A scrubbed issue remains a complete lesson. If a sentence no longer makes sense without the
 removed name, the sentence was about the instance — delete it rather than weaken the scrub.
 
 Then read the draft against the scrub list, with a pattern where one exists:
@@ -247,7 +250,7 @@ grep -niE '<client>|<repo>|<person>' <draft.md>
 ```
 
 What must be absent: absolute home paths, emails, IPv4 literals, non-GitHub URLs, bare commit shas, and every
-identifying word of the instance. What must be present: a redaction line (`脫敏：…` or `Redaction: …`) stating
+identifying word of the instance. What must be present: a redaction line (`Redaction: …`) stating
 what was removed, so the published text says so itself. A clean scan is not the same as being
 un-re-identifiable — that is a reading, and the reading is the last thing before `gh`.
 
@@ -255,18 +258,19 @@ The comment path is public too: the same rules apply to a comment body.
 
 ## Pitfalls
 
-- **The apology.** 「這次我沒有先確認」 explains nothing and prevents nothing. The subject of the
-  sentence is a guideline, or it is the wrong sentence.
-- **The incident dressed as a pattern.** 「忘了把 plugin.yaml 的版本由 0.4.1 升到 0.4.2」 is not an
-  anti-pattern; 「修改技能內容後未同步版本號」 is one.
+- **The apology.** "This time I did not confirm first" explains nothing and prevents nothing. The
+  subject of the sentence is a guideline, or it is the wrong sentence.
+- **The incident dressed as a pattern.** "Forgot to bump plugin.yaml from 0.4.1 to 0.4.2" is not an
+  anti-pattern; "the version number was not bumped after editing a skill's content" is one.
 - **Four fixes at once.** Proposing prompt, information, code and process changes for one incident
   means the cause was never located. Pick one, and state why the other three do not reach it.
 - **The process change as reflex.** Restructuring the whole workflow for a single slip trades a small
   error for a large one. The prompt fix is the default; the process fix must defeat it in writing.
-- **Knowledge mislabelled as judgement.** 「我不知道 CLI 會這樣」 and 「我知道，但我選了另一條路」 produce
-  different fixes. Guessing which one it was guarantees the fix lands in the wrong class.
-- **The fix left as a task.** 「下一步：更新 SKILL.md」 is the report failing at its own job. Edit the
-  file in this session.
+- **Knowledge mislabelled as judgement.** "I did not know the CLI behaved like that" and "I knew, and I
+  chose a different route" produce different fixes. Guessing which one it was guarantees the fix lands
+  in the wrong class.
+- **The fix left as a task.** "Next step: update SKILL.md" is the report failing at its own job. Edit
+  the file in this session.
 - **The issue that is a paste of the report.** The report is internal and may name the repository, the
   branch and the person; the issue is public. A body carrying a path, a handle or a price has not been
   published, it has leaked.
@@ -288,7 +292,7 @@ The comment path is public too: the same rules apply to a comment body.
       rule belongs.
 - [ ] The anti-pattern has all six fields and passes the different-task test.
 - [ ] Exactly one improvement class is chosen; the other three are recorded as rejected with reasons.
-- [ ] A 流程改進 carries the argument against the cheaper prompt fix.
+- [ ] A process fix carries the argument against the cheaper prompt fix.
 - [ ] The improvement is already in the files, with the skill version bumped.
 - [ ] The regression criterion names something observable.
 - [ ] The anti-pattern is appended to the host's index with a fresh id.

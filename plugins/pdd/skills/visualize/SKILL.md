@@ -1,7 +1,7 @@
 ---
 name: visualize
 description: "Use when the notes' summary must become diagrams."
-version: 1.0.1
+version: 1.0.2
 author: Tsz Kin Lai (LaiTszKin), Hermes Agent
 license: MIT
 platforms: [linux, macos, windows]
@@ -93,11 +93,11 @@ memory.
 Every `.mmd` file opens with the lines it rests on:
 
 ```
-%% source: notes/summary.md 現在確立的 (判準), 尚未確立的 (第一批客戶的來源)
+%% source: notes/summary.md Established (the criterion), Not yet established (where the first customers come from)
 ```
 
 Node text is shortened from the summary, never re-worded into the agent's vocabulary. The
-「詞的用法」 section is binding: if the user calls it 「簽約人」, no label says 「決策者」.
+"term usage" section is binding: if the user calls it "the signer", no label says "decision-maker".
 
 Four rules that keep the picture honest:
 
@@ -138,17 +138,17 @@ re-render; never crop the bitmap.
 Then `notes/visual.md` beside the diagrams — captions only, no new content:
 
 ```markdown
-# <slug> 的圖
+# diagrams for <slug>
 
-## 01-decisions.png — 這件事在什麼條件下分岔
-兩條路徑的分界是簽約人；未確立的部分以虛線表示。
-來源：notes/summary.md 尚未確立的
+## 01-decisions.png — under what conditions this forks
+The two paths divide on who signs; the part not yet established is drawn dashed.
+Source: notes/summary.md Not yet established
 
-## 02-structure.png — 這件事由幾塊組成
-來源：notes/summary.md 現在確立的、詞的用法
+## 02-structure.png — what this is made of
+Source: notes/summary.md Established, Term usage
 
-## 未畫出的
-- 交付責任的分工：summary 只提到它存在，沒有說誰承擔。
+## Not drawn
+- Who carries delivery: the summary says the split exists, not who holds which side.
 ```
 
 Deliver the PNGs as `MEDIA:/absolute/path.png`, one caption line each, in the user's language.
@@ -166,8 +166,8 @@ Every correction is one of two kinds. Which one it is decides what gets edited.
 
 | The user's correction | Its object | Edit |
 | --- | --- | --- |
-| 「這兩個應該並排」「用詞換成我說的」「拆成兩張」 | the drawing | the `.mmd`, then re-render |
-| 「不是這樣，我當時說的是…」「這條我沒說過」「少了 X」 | the thought | `summary.md` (and `qa.md`) first, then every diagram that inherits it |
+| "these two should sit side by side", "use my word for it", "split it into two" | the drawing | the `.mmd`, then re-render |
+| "that is not what I said — I said…", "I never said this line", "X is missing" | the thought | `summary.md` (and `qa.md`) first, then every diagram that inherits it |
 
 A drawing correction stops at the `.mmd`. A thought correction goes **upstream first**: the summary
 is amended, and the diagrams are regenerated from the amended summary. Patching a diagram to match a
@@ -179,11 +179,11 @@ When the kind is unclear, ask which — one question, the same discipline as `pd
 ### 2.2 Amend the summary without erasing it
 
 `summary.md` follows the record's append-only rule: the superseded line is struck through with
-`→ 由 Q<new> 取代` and the corrected statement is added with its own provenance. `qa.md` gets the new
-exchange as a new `Q`/`A` pair. The correction becomes history the diagram can cite, not a silent
+`→ replaced by Q<new>` and the corrected statement is added with its own provenance. `qa.md` gets the
+new exchange as a new `Q`/`A` pair. The correction becomes history the diagram can cite, not a silent
 overwrite.
 
-If the user's correction reveals a term whose meaning has changed, amend the 「詞的用法」 entry too —
+If the user's correction reveals a term whose meaning has changed, amend the "term usage" entry too —
 labels across every diagram then change together, which is the point of keeping vocabulary in one
 place.
 
@@ -198,10 +198,10 @@ PRD edit in this skill would put a decision outside the skill that owns decision
 ```markdown
 ## 2026-11-17T09:12
 
-**用戶原話**：「簽約人不是財務部門，是行政」
-**層級**：想法（notes/summary.md 尚未確立的）
-**影響**：summary.md 第 2 節、01-decisions.mmd、02-structure.mmd
-**重繪**：01-decisions.png、02-structure.png
+**User's words**: "the signer is not finance, it is admin"
+**Level**: the thought (notes/summary.md Not yet established)
+**Affected**: summary.md §2, 01-decisions.mmd, 02-structure.mmd
+**Redrawn**: 01-decisions.png, 02-structure.png
 ```
 
 The quoted sentence is the user's, verbatim; a paraphrase here repeats the mistake the correction was
@@ -240,8 +240,8 @@ and both are named in the caption.
 - [ ] Each `.mmd` starts with `%% source:` naming the summary lines it uses.
 - [ ] Every block rendered without failure, and none of the three §1.4 rules fired.
 - [ ] Every PNG was looked at; no cut-off labels, no overlapping edges, no unreadable fan.
-- [ ] Every label's wording exists in the summary, and the terms follow 「詞的用法」.
-- [ ] Every open question in the summary appears dashed, or in 「未畫出的」 with a reason.
+- [ ] Every label's wording exists in the summary, and the terms follow its "term usage" entries.
+- [ ] Every open question in the summary appears dashed, or under "Not drawn" with a reason.
 - [ ] `notes/visual.md` lists each diagram with one caption and the section it came from.
 - [ ] Nothing under `notes/` states a requirement, and `PRD.md` was not edited by this skill.
 - [ ] After a correction: summary amended (not overwritten), diagrams regenerated, `REVISIONS.md`

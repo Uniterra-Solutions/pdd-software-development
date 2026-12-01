@@ -1,7 +1,4 @@
-<!-- Template for pdd-study. Copy the block below into {unit}/AGENTS.md.
-     If the file already exists: append the block (no markers present) or replace only
-     what lies between the markers. Text outside the markers is human-owned; never touch it.
-     Fill every placeholder. Delete a section only if you write why at the bottom of the block. -->
+<!-- pdd-study template. Merge rules and section rules: references/agents-md-format.md. -->
 
 # {unit name}
 
@@ -51,9 +48,9 @@ flowchart TD
 
 ## Nested package roots
 
-| Path | Why it is a separate unit | Round |
-| --- | --- | --- |
-| `{path}/` | {the entry point it owns} | 2 |
+| Path | The entry point the child owns |
+| --- | --- |
+| `{path}/` | {the entry point the child owns} |
 
 `None — this directory is a leaf; no deeper unit owns an entry point.`
 
@@ -61,5 +58,4 @@ flowchart TD
 
 - generated: `<40-char commit>` @ `<YYYY-MM-DD>`
 - by: `pdd-study` round `{n}`          <!-- a refresh writes: delta `<base8>..<head8>` -->
-- re-check: `git log -1 --format=%h` against `generated:`, then `git diff --name-only {base} HEAD -- {unit}`
 <!-- study:end -->

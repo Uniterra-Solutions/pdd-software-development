@@ -1,6 +1,6 @@
 {
   "name": "pdd-software-development",
-  "version": "1.17.0",
+  "version": "1.18.2",
   "description": "Proposition-Driven Development: thirteen bundled skills for business-first specs, typed task dispatch, decision-table verification and the process that keeps them honest, for Hermes Agent and DeepSeek Harness.",
   "type": "module",
   "main": "./dsh/index.js",
