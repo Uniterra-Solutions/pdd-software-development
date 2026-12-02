@@ -1,99 +1,65 @@
-# Gate discipline — five rules from five incidents
+# Five rules for a gate that could have gone red
 
-Every skill in this plugin ends in gates: a citation opened at its own line, a graph rendered, a diff read
-against the unit that owns it, an index compared with the tree. A gate is a command run in the turn or a
-reading recorded in the report — never a script the skill ships — and a green result is evidence only while
-the gate could have gone red for the right reason.
+A gate is an observation whose green result is evidence only while it could have gone red for the right reason. Each of the five rules below comes from an incident where a gate passed without testing anything, and each names the mechanism, the symptom and the move.
 
-These five rules were extracted from AP-001 to AP-005 in `docs/retro/`. Each names the mechanism, the
-observable symptom, and the move that prevents it. Read the four lines of a rule before quoting it; the
-rule without its symptom becomes a slogan.
+A rule quoted without its symptom becomes a slogan, because the symptom is what makes the rule recognisable in the next incident.
 
-## Rule 1 — A gate's argument names what it resolves against
+## A gate's argument names what it resolves against
 
-**Statement.** When a gate takes a root or a base path, the invocation states which artefact that argument
-governs. Scope and resolution are different questions and are often answered by one path.
+**Statement**: A gate that takes a root or a base path states which artefact that argument governs, because scope and resolution are different questions and one path often answers both.
 
-**Mechanism.** A citation resolves against the directory it is opened from. Read from a subdirectory and
-every citation crossing that boundary fails — the failures are real, reproducible, and about the reader.
+**Incident**: Nine unit documents were checked one by one against their own directory, and all nine failed with "cited file does not exist" while every cited file existed on disk; the same nine passed when the check ran at the repository root.
 
-**Symptom.** A batch of files failing with the *same* message, while the thing being checked is visibly
-present on disk. Uniform failures mean the harness, not the artefacts.
+**Mechanism**: A citation resolves against the directory the gate is opened from, so a root narrower than a citation's crossing point fails every crossing reference, and those failures are real, reproducible and about the reader rather than the artefact.
 
-**Move.** Before the first run on a new tree, ask what the root resolves. Run from the widest root the
-citations need, then attribute each error line to the file header above it.
+**Symptom**: A batch of files fails with the same message while the thing being checked is visibly present on disk, because uniform failures mean the harness rather than the artefacts.
 
-## Rule 2 — When two gates disagree, the rule is wrong, not the artefact
+**Move**: The widest root the citations need is established before the first run on a new tree, and each error line is attributed to the file header above it.
 
-**Statement.** Two checkers demanding incompatible edits to one artefact means ownership of its fields
-was never written down. The fix is the ownership sentence, then both gates.
+## When two gates disagree, the rule is wrong, not the artefact
 
-**Mechanism.** Each gate was written against a different property of the artefact: one protects a claim,
-the other protects a pointer. Neither is wrong in isolation, and no edit satisfies both while the
-boundary between them is undefined.
+**Statement**: Two checkers demanding incompatible edits to one artefact mean ownership of its fields was never written down, so the ownership sentence is written first and both gates are changed after it.
 
-**Symptom.** An exception clause added so one gate goes quiet, and the number of such clauses grows
-with each round. Each clause is evidence that a field has two owners.
+**Incident**: One line of a document cited a moved file in a secondary field: keeping the line made one checker report the missing citation, and repairing the line made the other checker report a rewrite, and both checkers belonged to the project.
 
-**Move.** Write one sentence per gate: which field it owns, and what it must not touch. Then change the
-rule and, if needed, the comparison. Never edit the artefact to satisfy the gate whose author is easier
-to guess — the guess is what the clause records.
+**Mechanism**: Each gate was written against a different property of the artefact, one protecting a claim and the other a pointer, and neither is wrong in isolation while the boundary between them is undefined.
 
-## Rule 3 — "The tool is not available" is a red gate, not a pass
+**Symptom**: An exception clause appears so one gate goes quiet, and the number of such clauses grows with each recurrence, because each clause is evidence that a field has two owners.
 
-**Statement.** A gate that could not run has not passed. Either provide an entry point that runs in this
-environment, or record the gate as not executed and the artefact as unverified through it.
+**Move**: One sentence per gate records which field it owns and what it must not touch, and the rule and the comparison change after that sentence. An artefact edited to satisfy the gate whose author is easier to guess records the guess rather than the ownership.
 
-**Mechanism.** Environment failures arrive in the voice of environment facts ("no chromium here"),
-which is exactly the voice of a legitimate constraint. Green gates from other checks then cover the gap
-by adjacency: three greens and one abstention read as a pass.
+## "The tool is not available" is a red gate, not a pass
 
-**Symptom.** The words "lint only", "not rendered", "unavailable in this environment" in a report, next
-to an artefact that was accepted. Or a tool failing for everyone in one environment with a message that
-reads as a missing capability.
+**Statement**: A gate that could not run has not passed, so either an entry point that runs in this environment is provided, or the gate is recorded as not executed and the artefact as unverified through it.
 
-**Move.** Provide the invocation that carries the environment's requirement — the flag, the config, the
-pinned version — and record "could not run" as unverified rather than as passed: name the missing
-capability and state which artefact is therefore unchecked.
+**Incident**: A diagram was reported as "lint only — no chromium here", two other checks were green, the diagram carried a syntax error, and it failed to render where it was published.
 
-## Rule 4 — A derived list is a hint; the source it was derived from is the record
+**Mechanism**: Environment failures arrive in the voice of environment facts ("no chromium here"), which is exactly the voice of a legitimate constraint, and green gates from other checks then cover the gap by adjacency: three greens and one abstention read as a pass.
 
-**Statement.** Any list derived from a larger fact (a diff, a log, an audit output) is a hint. The brief
-names the command that produces the larger fact, and requires the discrepancy to be reported.
+**Symptom**: The words "lint only", "not rendered", "unavailable in this environment" sit beside an artefact that was accepted, or a tool fails for everyone in one environment with a message that reads as a missing capability.
 
-**Mechanism.** The list is derived from a range, and a range can be short. The consumer cannot tell a
-short list from a quiet window, so it concludes nothing happened — the cheapest possible failure, since
-it produces no error at all.
+**Move**: The invocation that carries the environment's requirement — the flag, the config, the pinned version — is provided, and "could not run" is recorded as unverified rather than as passed, naming the missing capability and the artefact left unchecked.
 
-**Symptom.** A worker reporting "unchanged" for an item whose stated count is non-zero, or a brief whose
-only reading instruction is the list itself.
+## A derived list is a hint; the source it was derived from is the record
 
-**Move.** One line in the brief: the hint, then the authoritative command, then "if they disagree,
-report and work from the source". Put the command first in the read order, not the list.
+**Statement**: Any list derived from a larger fact — a diff, a log, an audit output — is a hint, and the source command with its discrepancy requirement is the record the reader works from.
 
-## Rule 5 — A deletion sweeps every tracked file type, and protects what other tools read
+**Incident**: A touched-path list omitted two units whose file counts were non-zero, the list was taken as the window's complete record, both units were reported untouched, and no error appeared.
 
-**Statement.** Before deleting a path, sweep all tracked files for references, and classify the hits:
-links to rewrite, tools that read a file inside the path, transcripts to annotate. A file any tool reads
-on every run is a production input and does not belong inside the thing being deleted.
+**Mechanism**: The list is derived from a range, and a range can be short; the consumer cannot tell a short list from a quiet window, so it concludes nothing happened — the cheapest possible failure, because it produces no error at all.
 
-**Mechanism.** "Reference" is defined by the consumer, not by the extension. A sweep scoped to the file
-type being deleted finds the readers that look like the deleted thing and misses the readers that do not.
+**Symptom**: A report of "unchanged" for an item whose stated count is non-zero, or a reading instruction that offers only the list.
 
-**Symptom.** After a deletion, an unrelated tool or gate fails on a missing file, and the error points at
-the tool rather than at the deletion.
+**Move**: The hint is stated with the authoritative command beside it and with the rule that a disagreement is reported and the source is what the reader works from. The command sits first in the read order, not the list.
 
-**Move.** Sweep without an extension filter, move consumed files to a stable home beside their consumer
-before the deletion, rerun the consumer and record its output, then delete.
+## A deletion sweeps every tracked file type and protects what other tools read
 
-## Before trusting a green run
+**Statement**: Before a path is deleted, the sweep covers all tracked files and its hits are classified into links to rewrite, tools that read a file inside the path, and transcripts to annotate; a file any tool reads on every run is a production input and does not belong inside the thing being deleted.
 
-1. Which gates ran, and which could not run in this environment?
-2. For each gate that ran: what would have made it red, and was that condition covered by a case that
-   actually executed?
-3. Does any gate's verdict rest on a list derived from a larger fact? If so, where is the source, and do
-   the two agree?
-4. Do any two gates constrain the same field? If so, where is the ownership sentence?
-5. If something is being deleted, what reads it that does not look like a reader?
+**Incident**: A closing sweep filtered to `*.md` missed a roster `.tsv` that an unrelated checker parsed on every run; the file was deleted with its directory, and the next checker run failed on a missing file with an error that pointed at the checker.
 
-A run that cannot answer all five is a run with an unknown number of unverified artefacts.
+**Mechanism**: "Reference" is defined by the consumer rather than by the extension, so a sweep scoped to the file type being deleted finds the readers that look like the deleted thing and misses the readers that do not.
+
+**Symptom**: After a deletion, an unrelated tool or gate fails on a missing file, and the error points at the tool rather than at the deletion.
+
+**Move**: The sweep runs without an extension filter; consumed files move to a stable home beside their consumer before the deletion, the consumer is rerun and its output recorded, and the deletion follows.

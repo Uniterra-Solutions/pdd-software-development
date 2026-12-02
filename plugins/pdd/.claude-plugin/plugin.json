@@ -2,7 +2,7 @@
   "name": "pdd",
   "displayName": "PDD",
   "version": "1.13.0",
-  "description": "Proposition-Driven Development: eleven skills that turn an idea into a falsifiable plan, dispatch it as typed tasks, review it adversarially, and keep what the process learned.",
+  "description": "Proposition-Driven Development: thirteen skills that turn an idea into a falsifiable plan, show each requirement holds against the code, audit whether the tests establish it, keep what the process learned, and give every file one header it can defend.",
   "author": {
     "name": "Uniterra Solutions Ltd.",
     "url": "https://github.com/Uniterra-Solutions"

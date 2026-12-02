@@ -1,62 +1,49 @@
-# REVIEW — <slug>
+# REVIEW — <the requirement set in one line>
 
 | Field | Value |
 | --- | --- |
-| Plan | `<plan-dir>/` |
-| Target | <branch / commit range / diff / module list the review read> |
+| Requirements from | <PRD path / issue / the user's words> |
+| Evidence audited | <the tests, and the code they run against> |
 | Date | <YYYY-MM-DD> |
-| Reviewers | <unit id — reviewer type — scope (task ids)> |
-| Functional verdict | `pass` / `pass with findings` / `fail` — <one sentence> |
-| Architectural verdict | `pass` / `pass with findings` / `fail` — <one sentence> |
+| Coverage verdict | `pass` / `pass with findings` / `fail` — <one sentence> |
+| Strength verdict | `pass` / `pass with findings` / `fail` — <one sentence> |
 
-**Read this first.** <Two or three sentences: what the review covered, what it could not cover, and the one
-finding that decides whether the plan can proceed. A verdict the reader has to assemble from the sections is
-a verdict the reader will assemble wrongly.>
+**Read this first.** <Two or three sentences: which requirements the evidence reaches, which it does not, and the one finding that decides whether the work can be believed. A verdict the reader has to assemble from the sections is a verdict the reader will assemble wrongly.>
 
 ## Findings
 
-One block per finding, ordered by severity. A finding changes the plan's outcome or it is not a finding. A
-clean review writes "no findings" under this heading rather than leaving the section empty, because an empty
-section reads as an unfinished review.
+One block per finding, ordered by severity. A finding changes whether a requirement is established, or it is not a finding. A clean review writes "no findings" under this heading rather than leaving the section empty, because an empty section reads as an unfinished review.
 
-### R-<unit>-<n> · <the finding in one sentence>
+### R-<requirement>-<n> · <the finding in one sentence>
 
 | Field | Value |
 | --- | --- |
-| Axis | functional \| architectural |
-| Layer | intra-module \| cross-module \| integration \| plan |
-| Task | `<task id>` |
-| Requirement | `<REQ-…>` — the requirement this finding breaks |
+| Requirement | "<the requirement, quoted from its source>" |
+| Standard | objective \| no objective standard |
+| Test | `<file> :: <test title>`, or `none` |
 | Severity | critical \| high \| medium \| low |
 | Confidence | confirmed \| unproven |
 
-**What it is.** <Expected: … Actual: … at `file:line`. State the minimal input or sequence that shows the
-difference, and the command that reproduces it. A reader who cannot rerun the command has an opinion rather
-than a finding.>
+**What the evidence does.** <The requirement, what the test asserts, and what happened when the requirement was violated: the injected change, the command, and the test's colour at `file:line`.>
 
-**Why it violates the PRD.** "<the PRD sentence, quoted verbatim>" — <the requirement id it breaks, and for
-an architectural finding the declared rule. One clause, quoted rather than paraphrased, because a paraphrase
-of the rule is a different rule.>
+**Why it does not establish the requirement.** "<the requirement sentence, quoted verbatim>" — <the gap: no test, another behaviour asserted, an oracle taken from the code, an incomplete array, an over-claimed `k`. A clause is quoted rather than paraphrased, because a paraphrase of the rule is a different rule.>
 
-**Impact.** <What deviates from what the owner approved, who meets the deviation and when, and what the
-deviation costs. State the consequence, because a severity word is not an impact.>
+**Impact.** <Which wrong implementation would ship, who meets it and when, and what it costs. State the consequence, because a severity word is not an impact.>
 
-**Repair.** <The smallest change that closes the finding, which class of task owns the repair, and the
-command that would show the repair held. The review stops at the suggestion: `pdd-decompose` opens the
-repair as a task.>
+**Repair.** <The test to add or strengthen, and the command that would show the gap closed. The review stops at the suggestion: whoever owns the test opens the repair against this finding.>
 
 ## Unproven
 
 | Id | Risk | What would prove it |
 | --- | --- | --- |
-| `R-<unit>-<n>` | <the suspicion, in one sentence> | <the experiment that would settle it> |
+| `R-<requirement>-<n>` | <the suspicion, in one sentence> | <the violation to inject, or the run that would settle it> |
 
-## Plan defects
+## Evidence gaps
 
-| # | Defect | Where | Consequence |
+| # | Gap | Where | Consequence |
 | --- | --- | --- | --- |
-| P1 | <the promise nothing can check> | <PRD §, task id> | <the deviation this defect will hide> |
+| G1 | <a requirement no test reaches, a test named for a requirement it does not assert, an array with no `k`> | <requirement, or `path:line`> | <the wrong implementation this gap would let through> |
 
 ## Unreviewed scope
 
-- <what was not reviewed, and why: no model, no oracle, excluded by the three-task cap, or out of the target>
+- <which requirement or test was not audited, and why: no run, no oracle, or out of the evidence provided>

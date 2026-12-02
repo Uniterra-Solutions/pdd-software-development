@@ -1,13 +1,13 @@
-# The `AGENTS.md` format
+# The AGENTS.md file
 
-One file per studied directory. The file's reader is an agent about to change code in that directory, with
-thirty seconds to spare, and the file's second reader is a human onboarding. Every line in the file is either a
-claim about present behaviour with a citation or a pointer to a child file.
+An `AGENTS.md` is read by an agent about to change code in one directory and by a human onboarding, and every line in it is either a claim about present behaviour with a citation or a pointer to a child file. This file teaches the required sections of an `AGENTS.md`, the rule by which a generated block merges into a human-owned file, and the nesting that keeps a parent from restating its child.
 
-## 1. Required shape
+## Required sections
 
-```markdown
-# {member name}
+The sections answer what callers get from the directory, which path a request takes, what the directory assumes will not break, the cheapest command that exercises it, and the commit it was written against.
+
+````markdown
+# {unit name}
 
 <!-- study:begin -->
 ## Scope
@@ -37,8 +37,8 @@ flowchart TD
 ## Invariants and traps
 
 Rules that hold today and would not survive an innocent-looking edit: ordering, atomicity, a lock's scope, a
-cache that must be invalidated before the write, a field that must stay optional for old clients. Each with the
-line that enforces it.
+cache that must be invalidated before the write, a field that must stay optional for old clients. Each rule
+cites the line that enforces it.
 
 ## Verify
 
@@ -50,115 +50,58 @@ The commands that exercise this directory, cheapest first: build, one suite, one
 | --- | --- |
 | `src/server/` | its own router and handler set |
 
-Or `None — this directory is a leaf; no deeper unit owns an entry point.`
+A leaf writes `None — this directory is a leaf; no deeper unit owns an entry point.`
 
 ## Provenance
 
 - generated: `<40-char commit>` @ `<YYYY-MM-DD>`
-- by: `pdd-study` round `{n}`
 <!-- study:end -->
-```
+````
 
-Everything between the two markers is generated and may be replaced wholesale on a re-run, and everything
-outside the markers is human-owned and is never touched.
+- **`Scope` states what callers get**, because a feature list is not a scope.
+- **Every `Branches` row cites a line**, because a claim with no citation is a plan or a guess.
+- **`Verify` names the cheapest command first**, because an agent that must run a full suite to check one directory skips the check.
 
-## 2. The marked-block rule
+## The marked-block merge rule
 
-`AGENTS.md` is a file humans also write — onboarding notes, dos and don'ts, contacts — and a tool that
-overwrites the file destroys the only part with a maintainer. So:
+`AGENTS.md` is a file humans also write — onboarding notes, dos and don'ts, contacts — and a tool that replaces the whole file destroys the only part with a maintainer.
 
-- **no file → create it** with the block, in the shape above;
-- **file exists without markers → append** the block at the end, after one blank line, leaving every existing
-  byte untouched;
-- **file exists with markers → replace only** what lies between them (markers included), leaving everything
-  outside intact;
-- **a human rule conflicts with a reconstructed branch** → do not edit the human rule. Record it in the
-  `Branches` table's `notes` as `contradicts: {quoted human rule}` and report it. The file the humans maintain
-  is the authority on what they meant; the inventory is the authority on what the code does, and a disagreement
-  between them is the most valuable thing this skill can surface.
+- **The markers divide ownership**: everything between `<!-- study:begin -->` and `<!-- study:end -->` is generated and may be replaced, and every byte outside them is human-owned and is never touched.
+- **A directory with no file gets the block** in the shape above.
+- **A file without markers gets the block appended** at the end after one blank line, with every existing byte left untouched.
+- **A file with markers gets only the block replaced**, markers included, with everything outside left intact.
+- **A human rule that conflicts with a branch row is not edited**: the row's `notes` carries `contradicts: {quoted human rule}`, because the human file is the authority on what the humans meant and the inventory is the authority on what the code does.
+- **The disagreement between the two is the most valuable thing the file can surface**, and resolving it belongs to the humans who wrote the rule.
+- **Provenance lives inside the markers**, because "this was true at `{commit}`" is a property of the generated block rather than of the file.
 
-Regeneration also replaces the provenance block, which is why the commit is inside the markers: the claim "this
-was true at `{commit}`" is a property of the generated block, not of the file.
+## Provenance and staleness
 
-## 3. Provenance and staleness
+- **`generated: {commit} @ {date}` names the tree the claims were read against**: without the commit, a reader cannot tell the file from one written against code that no longer exists.
+- **Staleness is per file**, because two files in one repository were read at different times and are stale by different amounts.
+- **Staleness is a diff question**: `git diff --name-only <recorded-commit>..HEAD -- {unit}/` is non-empty exactly when the unit moved after its claims were read.
 
-- `generated: {commit} @ {date}` — the tree the study read. Without the commit, a reader cannot tell the file
-  apart from a file written against code that no longer exists.
-- `by: pdd-study round {n}` — which round produced it, so a later reader knows whether a nested directory was
-  ever studied.
-
-Re-running after the code moved is a diff question, not a rebuild question:
-
-```
-git diff --name-only <recorded-commit>..HEAD -- {member}/   # a member only re-runs if this is non-empty
-```
-
-A full re-run rewrites files whose claims are still true, buries the real drift in noise, and replaces citations
-that were correct with citations that are also correct.
-
-## 4. Nesting: parent points, child owns
+## Nesting: the parent points, the child owns
 
 | Level | Carries | Does not carry |
 | --- | --- | --- |
 | root `AGENTS.md` | the index of every file, repository-level rules, how to run one member's tests, where shared fixtures live | any member's branch table |
-| member `AGENTS.md` | entry points, branches, selection paths, invariants of that member | the detail of a nested package root's branches |
+| member `AGENTS.md` | entry points, branches, selection paths and invariants of that member | the detail of a nested package root's branches |
 | package-root `AGENTS.md` | the same, for its own entry points | restatements of the parent's rules |
 
-The parent names each child with one clause ("own router and handler set") and links the path; the child owns
-the rows. A sentence in two files will drift, and the deeper file wins by proximity — which is how an agent ends
-up following a rule the parent already retired.
+- **A directory owns a child file when it has an entry point of its own**, not merely when it is deeper, so a package root is defined by an entry point rather than by a folder.
+- **The parent names each child with one clause** ("own router and handler set") and links the path, and the child owns the rows.
+- **A sentence in two files drifts**, and the deeper file wins by proximity, which is how an agent follows a rule the parent already retired.
+- **A boundary branch keeps its row in the parent** as `delegates to {child}`, and the child keeps the rows for what happens inside, so both are true and neither is a copy.
+- **The root index points and does not duplicate**, because a root that repeats a member's rows is a second copy that drifts.
 
-Where a branch belongs to a boundary rather than to one directory (a dispatch that hands off downward), the
-parent keeps the row with `delegates to {child}`, and the child keeps the rows for what happens inside. Both are
-true, and neither is a copy of the other.
+## Language and verbatim identifiers
 
-## 5. Language and verbatim identifiers
+- **The file is written in the language the repository's documentation uses**, because an agent and a human reviewer both read it; an English repository gets English and a Chinese repository gets Chinese.
+- **Identifiers stay verbatim in backticks in that language**: `Mode::Stream`, a path, a config key, an enum variant and a predicate are never translated, because a translated citation no longer resolves.
 
-The study writes in the language the repository's existing documentation uses — an English repo gets English
-and a Chinese repo gets Chinese — because an agent reads the file and a human reviewer reads the file too.
-Identifiers, paths, config keys, enum variants and predicates stay verbatim, in backticks, in whatever the
-surrounding language is. Translating `Mode::Stream` into prose is how a citation stops being resolvable.
+## What the file may not contain
 
-## 6. What does not belong in the file
-
-- **Prescriptions.** "This module should be split" is a plan; `pdd-plan` writes plans. The inventory records
-  what is, and the closest it comes to advice is a `traps` entry naming a consequence.
-- **Feature history.** "Added in 2023 for the partner integration" cannot be verified from the tree and ages
-  badly; a commit reference in `notes` is the checkable version.
-- **Architecture claims nobody checks.** If a rule matters, the row cites the line that enforces the rule; if
-  no line enforces the rule, the rule is an aspiration, and the row says `not enforced` in `Invariants` and
-  lets the reader decide.
-- **The whole branch table of a child.** That is what the child file is for.
-
-## 7. The delta write
-
-A refresh edits a block that already exists. The branch table is where the rules bite, in this order:
-
-| What the diff shows | What happens to the row |
-| --- | --- |
-| a cited line moved, predicate unchanged | same id, new `site`, trigger re-quoted from the new line |
-| the predicate changed | same id, new trigger, behaviour re-read against the new arm |
-| the branch is gone | the row is deleted, its id retired and named in the report; ids are never renumbered |
-| a new branch | the next free id; nothing else renumbered |
-| a new entry point | a new row set and its own graph; the existing graphs are left as they are |
-| nothing under the unit moved | the block is not touched; only the provenance line changes |
-
-Two write rules follow from that:
-
-- **Preservation.** A row whose cited file ended the window unchanged is copied byte for byte — id, cells,
-  spelling, notes. Rewording it is a claim that the code changed, and the diff says it did not.
-  `git diff -- {file}`, read before the refresh is committed, shows whether such a row moved or vanished.
-- **Provenance.** `generated:` keeps its shape, because that is what the recon greps for, and the refresh
-  records the base on the next line:
-
-```markdown
-- generated: `{head sha}` @ `<YYYY-MM-DD>`
-- by: `pdd-study delta <base8>..<head8>`
-```
-
-`round {n}` belongs to a first study. A file refreshed twice carries the latest base, and the chain of earlier
-bases lives in `git log -p -- {unit}/AGENTS.md`, which is where a reader looking for history should end up.
-
-The block is still generated, so replacing the block wholesale is not a violation in itself — the content is
-what must not move. The distinction matters because a human merges this file: a diff of six rows is
-reviewable, and a regenerated block hides the sentence that actually changed.
+- **A prescription**: "this module should be split" is a plan, and the inventory records what is; the closest it comes to advice is a `traps` entry naming a consequence.
+- **Feature history**: "added in 2023 for the partner integration" cannot be verified from the tree and ages badly, while a commit reference in `notes` is the checkable version.
+- **An architecture claim nobody checks**: a rule that matters cites the line that enforces it, and a rule with no enforcing line is recorded as `not enforced` in `Invariants` and left for the reader.
+- **A child's whole branch table**: the child file owns it.

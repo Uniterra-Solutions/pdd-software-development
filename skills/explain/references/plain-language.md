@@ -1,17 +1,12 @@
-# Plain language — the banlist and the metaphor tests
+# Plain language and the tests a metaphor must survive
 
-The explanation is read by someone who never opens the repository. The file holds the two instruments that
-keep the explanation readable: the jargon test with its substitutions, and the tests that decide whether a
-metaphor survives contact with the plan.
+A reader from outside software meets every word of an explanation with no repository to check it against. This file gives the test that separates a plain word from a term, the substitutions for terms that cannot stay, the plain wording of boundary cases, the shapes that give a mistake away, and the pressure tests that decide whether a metaphor survives its plan.
 
-## 1. The test
+## The jargon test
 
-A word is jargon when an intelligent reader from outside software would have to ask about it, and
-the test is the reader: "table" is fine, "schema" is not; "copy" is fine, "cache" is not. Renaming a
-term in plainer words leaves it a term, so "schema is what a table looks like" still fails and
-"which columns this table has, and what goes in each" passes.
+A word is jargon when an intelligent reader from outside software would have to ask about it, and the reader is the test: "table" is fine, "schema" is not; "copy" is fine, "cache" is not. Renaming a term in plainer words leaves it a term, so "schema is what a table looks like" still fails while "which columns this table has, and what goes in each" passes.
 
-## 2. Banned terms and their plain replacements
+## Banned terms and their plain replacements
 
 | Technical term | Plain language |
 | --- | --- |
@@ -37,7 +32,7 @@ term in plainer words leaves it a term, so "schema is what a table looks like" s
 | feature flag / canary | a switch given to some people first |
 | landing / alignment / closed loop | delete the phrase, and say who does one more or one fewer thing, and where |
 
-## 3. Boundary cases in plain words
+## Boundary cases in plain words
 
 | The plan says | The explanation says |
 | --- | --- |
@@ -49,7 +44,7 @@ term in plainer words leaves it a term, so "schema is what a table looks like" s
 | partial failure | it breaks off halfway: the front part happened, the back part did not |
 | stale | what he is holding is an old version |
 
-## 4. Shapes that give the mistake away
+## Shapes that give the mistake away
 
 | Do not write | Because | Write instead |
 | --- | --- | --- |
@@ -59,24 +54,16 @@ term in plainer words leaves it a term, so "schema is what a table looks like" s
 | greatly improved / more stable | no counterpart in the reader's world | how long the wait is, how often it breaks |
 | leaving room for later expansion | the future is being traded for approval now | what is paid now, and what would have to be true to use it |
 
-## 5. What may stay in the original
+## What may stay in the original
 
-Only strings the reader will personally meet: a file name, a command he will type, an error line on screen,
-a field label on a form. Each appears once, in backticks, followed immediately by its plain meaning.
-Identifiers (`REQ-…`, `D1`, `T1`) are labels rather than jargon, and they stay unglossed.
+Only strings the reader will personally meet stay in the original: a file name, a command he will type, an error line on screen, a field label on a form. Each appears once, in backticks, followed immediately by its plain meaning. Identifiers (`REQ-…`, `D1`, `T1`) are labels rather than jargon, and they stay unglossed.
 
-## 6. The metaphor tests
+## The metaphor tests
 
-Run each test against every passage that uses the picture. A passage that fails is rewritten in the
-metaphor or in plain prose, and the limit is recorded in the template's "where the picture stops" line.
+A picture is a claim about the plan, and each test below asks it a question the plan will ask. A picture that fails a test has reached its limit, and the plan's own words carry the claim past that point.
 
-- **Reverse.** The metaphor allows something the plan forbids, or the other way round. Repair the role, or
-  drop the picture in that passage.
-- **Empty and full.** Describe the picture with nothing to act on, and with more than it can hold. A picture
-  with no empty and no full case teaches the reader that those cases do not exist.
-- **Twice.** Do the same thing twice in the picture. If the second time visibly does more, the picture
-  cannot carry a "twice is the same as once" promise.
-- **Halfway.** Stop the process in the middle: what is left on the desk? A picture with nothing left cannot
-  explain a partial failure.
-- **Cost.** Name what the chosen road costs in the picture — one more pair of hands, half a day longer, a
-  copy to keep. A picture whose choice is free makes the decision read as free.
+- **Reverse.** The reverse test asks whether the metaphor allows something the plan forbids, or the other way round, because a picture whose permissions differ from the plan's teaches the wrong rule.
+- **Empty and full.** The empty-and-full test describes the picture with nothing to act on and with more than it can hold, because a picture with no empty and no full case teaches the reader that those cases do not exist.
+- **Twice.** The twice test does the same thing twice in the picture, because if the second time visibly does more, the picture cannot carry a "twice is the same as once" promise.
+- **Halfway.** The halfway test stops the process in the middle and asks what is left on the desk, because a picture with nothing left cannot explain a partial failure.
+- **Cost.** The cost test names what the chosen road costs in the picture — one more pair of hands, half a day longer, a copy to keep — because a picture whose choice is free makes the decision read as free.

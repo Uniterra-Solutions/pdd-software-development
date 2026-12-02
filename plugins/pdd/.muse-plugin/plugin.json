@@ -2,14 +2,18 @@
   "schemaVersion": 1,
   "name": "pdd",
   "displayName": "PDD",
-  "version": "1.18.2",
-  "description": "Proposition-Driven Development: eleven skills that turn an idea into a falsifiable plan, dispatch it as typed tasks, review it adversarially, and keep what the process learned.",
+  "version": "3.1.0",
+  "description": "Proposition-Driven Development: thirteen skills that turn an idea into a falsifiable plan, show each requirement holds against the code, audit whether the tests establish it, keep what the process learned, and give every file one header it can defend.",
   "compat": {
     "source": "native",
     "manifestDir": ".muse-plugin"
   },
   "capabilities": {
     "skills": [
+      {
+        "id": "annotate",
+        "path": "skills/annotate/SKILL.md"
+      },
       {
         "id": "antiformalism",
         "path": "skills/antiformalism/SKILL.md"
@@ -23,16 +27,8 @@
         "path": "skills/brainstorm/SKILL.md"
       },
       {
-        "id": "decompose",
-        "path": "skills/decompose/SKILL.md"
-      },
-      {
         "id": "explain",
         "path": "skills/explain/SKILL.md"
-      },
-      {
-        "id": "implement",
-        "path": "skills/implement/SKILL.md"
       },
       {
         "id": "perf-optimize",
@@ -57,6 +53,10 @@
       {
         "id": "study",
         "path": "skills/study/SKILL.md"
+      },
+      {
+        "id": "verify",
+        "path": "skills/verify/SKILL.md"
       },
       {
         "id": "visualize",

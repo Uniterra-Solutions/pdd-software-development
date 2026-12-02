@@ -1,14 +1,15 @@
 # Mermaid templates that work
 
-Copy-paste sources, rendered and verified. Every block below was rendered with `mermaid-cli` 12.2.0 (mermaid
-v12.2) before being written here; a template that did not render is not in this file.
+Each block below was rendered with `mermaid-cli` 12.2.0 (mermaid v12.2) before being written here, and a
+template that did not render is not in this file. These are the shapes a unit's diagrams are drawn from, and each
+one answers a question a table cannot.
 
-Two rules for the study's own diagrams before any of this: the graph must agree with the branch table
+Two rules govern every diagram here: it must agree with the branch table
 (`references/mermaid-selection-path.md`), and a block that cannot be rendered is not evidence.
 
-## 1. Selection path — the study's default
+## 1. Selection path — the default shape
 
-One per entry point: invocation → predicates (`file:line`) → branches, every edge labelled with its outcome.
+This diagram is drawn once per entry point and shows invocation → predicates (`file:line`) → branches, with every edge labelled by its outcome.
 
 ```mermaid
 flowchart TD
@@ -35,13 +36,11 @@ flowchart TD
   class P1,P2,P3 pred
 ```
 
-Colours are decoration; the id prefix carries the meaning (`B01` = the table row). Never encode a distinction
-in colour alone.
+Colours are decoration and the id prefix carries the meaning (`B01` = the table row), so a distinction encoded only in colour is invisible to some readers.
 
 ## 2. Call chain across actors
 
-When the branch is decided by *who* is talking: request → validation → dispatch → worker, with the skipped
-step visible.
+This diagram applies when the branch is decided by *who* is talking, and it shows request → validation → dispatch → worker with the skipped step visible.
 
 ```mermaid
 sequenceDiagram
@@ -67,7 +66,7 @@ sequenceDiagram
 
 ## 3. State machine
 
-Every branch that depends on the current state — and the transition that got there.
+This diagram applies when behaviour depends on the current state, and it shows each branch with the transition that reaches it.
 
 ```mermaid
 stateDiagram-v2
@@ -115,7 +114,7 @@ classDiagram
 
 ## 5. Data model
 
-When a branch is about the shape of stored state: which row, which cardinality, which nullable.
+This diagram applies when a branch is about the shape of stored state, and it shows which row, which cardinality and which nullable.
 
 ```mermaid
 erDiagram
@@ -142,7 +141,7 @@ erDiagram
 
 ## 6. Requirement trace
 
-The inventory promoted one level: which branch serves which requirement, and which check answers it.
+This diagram promotes the inventory one level, showing which branch serves which requirement and which check answers it.
 
 ```mermaid
 requirementDiagram
@@ -174,7 +173,7 @@ requirementDiagram
 
 ## 7. Swimlanes
 
-When the branch crosses an ownership boundary: which actor decides, and where the handoff is.
+This diagram applies when the branch crosses an ownership boundary, and it shows which actor decides and where the handoff is.
 
 ```mermaid
 swimlane-beta LR
@@ -205,7 +204,7 @@ swimlane-beta LR
 
 ## 8. Service topology
 
-For the `Scope` section when the unit is a service: what it talks to, and in which direction.
+This diagram shows a service unit's scope: what it talks to, and in which direction.
 
 ```mermaid
 architecture-beta
@@ -221,7 +220,7 @@ architecture-beta
 
 ## 9. Layered structure
 
-For an `Invariants` entry that is about direction (who may import whom).
+This diagram states an invariant about direction: who may import whom.
 
 ```mermaid
 block-beta
@@ -239,7 +238,7 @@ block-beta
 
 ## 10. Inventory mindmap
 
-For the `Nested package roots` section: what the unit is made of, before the children are studied.
+This diagram shows the unit's nested package roots: what it is made of, and where its children begin.
 
 ```mermaid
 mindmap
@@ -263,8 +262,8 @@ mindmap
 | stable (renders in GitHub, GitLab, VS Code, most viewers) | `flowchart`, `sequenceDiagram`, `classDiagram`, `stateDiagram-v2`, `erDiagram`, `gantt`, `pie`, `journey`, `gitGraph`, `requirementDiagram`, `timeline`, `mindmap`, `quadrantChart` | anything committed next to code |
 | beta (syntax may move; older renderers reject it) | `block-beta`, `architecture-beta`, `packet-beta`, `radar-beta`, `kanban`, `swimlane-beta`, `treeView-beta`, `xychart-beta`, `sankey-beta`, `C4Context` | local documents, or once the renderer version is known |
 
-A renderer's version can be checked from inside Markdown: a fenced block with the body `info` prints the
-mermaid version it is using. Worth doing before committing beta syntax next to code.
+A renderer's version can be checked from inside Markdown: a fenced block with the body `info` prints the mermaid
+version it is using, which is the fact that decides whether beta syntax may be committed next to code.
 
 ## Syntax that actually bites
 
@@ -284,6 +283,5 @@ npx -y @mermaid-js/mermaid-cli -i block.mmd -o block.svg          # documents
 npx -y @mermaid-js/mermaid-cli -i block.mmd -o block.png -b white # chat, slides
 ```
 
-Render every block in a studied file before accepting it, one `npx -y @mermaid-js/mermaid-cli` run per
-fence: a rendered image is the only form of "the diagram is fine" that is evidence. A block that fails to
-render is reported as unrendered, never passed as lint-verified.
+A rendered image is the only form of "the diagram is fine" that is evidence, and a block that fails to render is
+unrendered rather than lint-verified.

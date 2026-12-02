@@ -97,5 +97,4 @@ only where the outcome decides scope; a fact that leaves every requirement uncha
 
 - Defaulted decisions: <each, marked `defaulted — vetoable until work starts`, with the reason the
   alternative lost; or `none`>
-- Next: `<pdd-decompose>` when there is more than one flow or any `REQ-A`; `<pdd-implement>` when there
-  is one flow and no `REQ-A`
+- Next: `pdd-review`, once the change is built.

@@ -1,58 +1,40 @@
-# Deleting the plans
+# Deleting a plan
 
-The deletion is the part that cannot be undone by re-reading. It is gated on coverage, restricted to tracked
-files, committed one plan at a time, and verified by reading git back.
+Deleting a plan removes the only working-tree copy of the evidence behind a record, so it is the one operation that re-reading cannot undo. This file is useful when a plan's history has been extracted and the directory's removal is in question, and when a removal turns out to have been wrong.
 
-## 1. The gate, in order
+## 1. What makes a deletion irreversible
 
-Nothing is deleted until all five hold. Each one is cheap; skipping any of them is how an archive destroys the
-only evidence for its own claims.
+- **The working tree keeps no undo**: the directory is gone, and the git object store holds the only remaining copy.
+- **A plan git never tracked has no copy at all**, so deleting it is final — which is why an untracked plan is never deleted.
+- **A plan deleted before its record exists takes the evidence for that record with it**, and the record then cites a path whose content nobody can reach.
+- **A commit recovers content, not a path**: git stores blobs, so `git cat-file -e <commit>:<directory>` proves nothing about a directory.
+- **`git ls-tree -r <commit> -- <path>` with non-empty output is the proof that content survives**, and empty output means the deletion erased the only copy.
+- **A plan path inside a record is historical after the deletion**, so the path resolves at the record's `commit` rather than on disk, and the index states that convention once so no reader mistakes a dead path for a mistake.
 
-1. **Coverage.** Read the index against the inventory: every plan is `covered` or `excluded` with a reason,
-   and no plan is missing a record. A plan with no record is summarised first, or excluded and named.
-2. **Conflicts collapsed.** No subject has two `accepted` rows. The newest claim is the row; the older one is a
-   pointer inside it (`references/decision-record.md` §4).
-3. **Reference sweep.** No live file outside `docs/history/` still points at the plan -- sweep **every tracked
-   file type**, not only `*.md`:
+## 2. What must exist before a deletion
 
-   ```
-   git grep -n --fixed-strings '<plan path>' -- . ':!docs/history/*'
-   ```
+- **Coverage** means every plan is `covered` or `excluded` with a reason, no plan is missing a record, and a plan with no record is summarised first, or excluded and named.
+- **No subject holds two `accepted` rows**, so the newest claim is the row and the older claim is a pointer inside it (the supersession rule in `decision-record.md`).
+- **A reference sweep over every tracked file type, not only `*.md`, finds no live file outside `docs/history/` pointing at the plan**, because a checker that parses a plan-adjacent `.tsv` crashes on a missing file:
 
-   Then classify every hit, because three classes need different handling:
+  ```
+  git grep -n --fixed-strings '<plan path>' -- . ':!docs/history/*'
+  ```
 
-   | hit | what it is | what to do |
-   | --- | --- | --- |
-   | a document pointing a reader at the plan | a broken link waiting to happen | rewrite it to `docs/history/decisions.md` (or the era file) in the same commit as the deletion |
-   | **a script or config that READS a file inside the plan** | not a link -- a dependency: the tool breaks the moment the plan is gone | move the file out of the plan to a stable home beside its consumer, repoint the reader, commit that move **before** the deletion, then re-run the consumer and record its output |
-   | a captured command output inside another plan | a transcript, not a pointer | rewrite the path token to where the file lives today and add an editorial note naming which words were rewritten; never silently falsify a transcript |
+- **Every hit is classified**, because three classes need different handling:
 
-   The second class is the one that bites: a roster, a census or a `pins/` file that a gate script parses looks
-   like a plan artefact and reads like history, but deleting it turns a green check into a crash. A file a checker
-   reads on every run is a production input, and production inputs do not live inside plans.
-4. **Tracked.** `git ls-files --error-unmatch <plan path>` succeeds. An untracked plan is **never** deleted —
-   git cannot recover it, and the promise "git has it" would be false. Report it and leave it on disk.
-5. **Index row written.** The plan's row in `docs/history/index.md` already carries the decisions it produced.
-   The deletion commit then only fills in the commit hash — the row exists before the file does not.
+  | hit | what it is | what to do |
+  | --- | --- | --- |
+  | a document pointing a reader at the plan | a broken link waiting to happen | rewrite it to `docs/history/decisions.md` (or the era file) when the plan goes |
+  | **a script or config that READS a file inside the plan** | not a link — a dependency: the tool breaks the moment the plan is gone | move the file out of the plan to a stable home beside its consumer, repoint the reader, then execute the consumer and record its output |
+  | a captured command output inside another plan | a transcript, not a pointer | rewrite the path token to where the file lives today and add an editorial note naming which words were rewritten; never silently falsify a transcript |
 
-## 2. One plan, one commit
+  The second class is the one that bites: a roster, a census or a `pins/` file that a gate script parses looks
+  like a plan artefact and reads like history, but deleting it turns a green check into a crash, and a file a
+  checker reads on every run is a production input, which does not live inside plans.
 
-```
-git rm -r plans/2026-09-auth
-git commit -m "archive: drop plans/2026-09-auth (D001 D002 D003)
-
-Summarised in docs/history/decisions.md; evidence recoverable at 3c1f0ab."
-```
-
-- **one plan per commit** — a single commit deleting six plans cannot be reverted for one of them;
-- **the ids in the subject line** — this is the only place that links a deleted path to the decisions it produced
-  without reading the index;
-- **the archive commit in the body** — the commit that holds the summary, so `git show` has a starting point;
-- **deletion message verb is `archive:`**, not `chore:` or `cleanup:`, so `git log --grep '^archive:'` lists the
-  whole history disposal.
-
-Batch deletions commit per plan even when the round deleted eight of them. Eight commits is the cost of being
-able to say, later, which plan's removal broke a link.
+- **The plan is tracked**, because `git ls-files --error-unmatch <plan path>` failing leaves an untracked plan that is reported and left on disk rather than deleted.
+- **The record exists before the file does not**: the plan's row already carries the decisions it produced, and the deletion only adds the commit that holds the content.
 
 ## 3. What is never deleted
 
@@ -66,43 +48,14 @@ able to say, later, which plan's removal broke a link.
 | A plan whose decisions are only in code | the citation would not survive; record it first |
 | Vendored or generated trees | not the project's history |
 
-## 4. Verification — read it back, do not assume
+## 4. Recovering a deleted plan
 
-After the deletion commits:
+- **`git show <recorded-commit>:<plan path>/PRD.md` reads one file back**, because the recorded commit is the citation of record.
+- **`git checkout <recorded-commit> -- <plan path>` restores the plan into the working tree.**
+- **Recovery restores content, not the justification**: a restored plan whose record called it superseded puts the archive's claim back in question, and the content alone does not settle which one is wrong.
 
-```bash
-git status --short                                   # clean: nothing staged, nothing modified
-git log --diff-filter=D --name-only --oneline -20     # only plan paths, no source files
-git ls-files <plan path>                             # empty
-git cat-file -e <recorded-commit>:<plan path>         # succeeds → still recoverable
-git show --stat <deletion commit>                     # one plan's files, nothing else
-```
+## 5. When the deletion was wrong
 
-`git cat-file -e` with a directory path is not enough on its own — git stores blobs, not directories. Use
-`git ls-tree -r <recorded-commit> -- <plan path> | head` and require output: a non-empty tree is the proof that
-the content is still there.
-
-Then repair the one thing the deletion invalidates: **relative links**. `docs/history/decisions.md` cites plan
-paths, which no longer resolve. That is intended — the citation now means "this path at `<commit>`". Check the
-index states that convention once, at the top, so no reader mistakes a dead path for a mistake:
-
-> Plan paths below are historical: each resolves at the commit in its `commit` column, not on disk.
-
-## 5. Recovering a deleted plan
-
-`git show <recorded-commit>:<plan path>/PRD.md`. If the goal is to bring a plan back into the working tree:
-
-```bash
-git checkout <recorded-commit> -- <plan path>
-```
-
-and then decide whether the archive's records are wrong — a restored plan that contradicts the newest record is
-a finding, not a rollback: fix the record in the same commit as the restore, or the register and the tree
-disagree.
-
-## 6. When the deletion is wrong
-
-If a deletion turns out to have removed something still in use, the recovery is `git checkout <sha> -- <path>`
-plus a record: which plan, why it was needed, and which record was wrong about it being history. Do not silently
-restore — the archive's claim was that these files were superseded, and a silent restore leaves that claim
-standing while its evidence is back on disk.
+- **The diagnosis names three things**: which plan, why it was needed, and which record was wrong about it being history.
+- **A silent restore leaves the archive's claim standing while its evidence is back on disk**, so the record of the error accompanies the restore.
+- **A restored plan that contradicts the newest record is a finding, not a rollback**, because the record is corrected together with the restore or the register and the tree disagree.

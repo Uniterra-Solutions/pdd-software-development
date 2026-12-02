@@ -1,129 +1,41 @@
-# Finding schema and adversarial case checklist
+# What a finding must record
 
-## 1. Finding schema
+A finding says the evidence does not establish the requirement, and each field below exists because omitting it changes one decision about that claim. This file is useful while a finding is being written, and while a report is being read against the evidence it cites.
 
-A finding is a proven counterexample, or a risk explicitly marked as unproven, and you write the two
-separately so a proven defect is never read as a suspicion.
+## The fields
 
 ```
-id:        R-<unit>-<n>
-axis:      functional | architectural
-layer:     intra-module | cross-module | integration | plan
-task:      <task id> (fill none at the `plan` layer)
-requirement: <REQ-F-... / REQ-A-... / missing / hollow / unformal>
-severity:  critical | high | medium | low
+id:         R-<requirement>-<n>
+requirement: <the requirement, quoted from its source — PRD, issue or the user's words>
+test:       <test file :: test title, or none when no test reaches the requirement>
+clause:     <the sentence of the requirement the test fails to establish>
+expected:   <what the requirement demands>
+actual:     <what the test actually checks, and what it does when the requirement is false>
+violation:  <the change injected, and whether the test reddened> (required for an objective requirement)
+command:    <the command that was actually run>
+line:       <path:line of the assertion, the oracle or the missing case>
+severity:   critical | high | medium | low
 confidence: confirmed | unproven
-file:      <path:line>
-clause:    <the verbatim rule it violates: one sentence from the PRD, one sentence from the task file, or one declared architectural rule> (required for architectural)
-input:     <minimal input or operation/lifecycle sequence> (required for functional)
-expected:  <the value or behaviour the standard requires>
-actual:    <the observed value or behaviour>
-test:      <test file :: test title, fill none for static findings>
-command:   <the command the reviewer actually ran>
-evidence:  <patch path, output file, or line range>
-reproduced: yes | no
 ```
 
-- **`axis` determines the shape of the evidence**: `functional` needs input/expected/actual and a
-  command that can be re-run, while `architectural` needs a `clause` and a named `file:line`, and
-  does not necessarily have a command.
-- **`severity`**: critical = wrong result, data loss, security hole, core invariant that never
-  holds; high = required behaviour unreachable in production; medium = boundary, error path,
-  non-core invariant; low = proven but with no correctness impact.
-- **A behaviour-type finding without a command and a minimal input is `unproven`**, not a bug.
-- **`layer: plan`** refers to a defect in the standard itself, not a defect in the code: a `REQ-A-C`
-  with no check, a `REQ-A-J` with no walk or no clause, a flow with no model, one `REQ` spanning two
-  flows, a migration with no oracle, a removal with no absence proof, a task class that does not
-  match its content. `file:` points at a line in `PRD.md` or `TASKS.md`, and `test:` is filled with
-  `none`.
-- **Test location**: the functional location of that behaviour, named per the repo;
-  `review_test/...`, `tests/review/...`, `adversarial.spec.ts`, or any file name containing a task
-  id (`t3_*.spec.ts`, `guard_t3.spec.ts`) are not legal locations - the product gate will never
-  collect those files.
-- **`evidence`**: test-construction findings give the patch and the command output; code-review
-  findings give the line range and the cited clause.
+## The two standards demand different evidence
 
-## 2. Evidence requirements for the two axes
+| Requirement | Must have | Not accepted |
+| --- | --- | --- |
+| objective | the injected violation, the command, and the test staying green where it should have reddened | "this test looks thin", a coverage percentage, a test that was never run under a violation |
+| no objective standard | the rule quoted, its scope, and the `line` in the test that shows the gap: an assertion on a mock, an expected value regenerated from the output, a name the test does not earn | "not good enough" without a rule, a preference about test style, a judgement that names no code |
 
-| axis | who produces it | must have | not accepted |
-| --- | --- | --- | --- |
-| functional | test-construction type | minimal input, expected vs actual, command, red leg (red today), green leg (green after applying a minimal temporary fix) | merely describing "this looks wrong", a green test, a domain with only one point |
-| architectural | code-review type | `clause` (the verbatim text of the PRD or the architectural declaration), `file:line`, and the mechanism: for a `REQ-A-C`, whether the check exists and bites; for a `REQ-A-J`, the walk — the code read against the clause | "style preference", "not good enough" without a clause, downgrading a `REQ-A` violation to a review note, demanding a check for a `J` |
+- **The evidence has the shape of its standard**, because a mutation and a walk answer different questions and neither substitutes for the other.
+- **A finding whose scenario was never run is `unproven`**, and it is recorded in its own list rather than among the proven findings.
+- **A finding names the requirement rather than the code path**, because the audit asks whether the requirement is established, not whether the code was touched.
 
-## 3. Adversarial case checklist (for the test-construction type)
+## Severity
 
-For each variable and state, try each in turn:
+- `critical` is a requirement whose violation ships: a wrong result, data loss, a security hole, or an invariant no test would catch.
+- `high` is a requirement with no test that could fail, or a test whose oracle came from the implementation.
+- `medium` is an assertion that holds for the happy path and not for a refusal or a boundary the requirement names.
+- `low` is proven and costs nothing today: a name, a redundant case, a test that duplicates another's evidence.
 
-- **Value boundaries** - empty, missing, minimum, maximum, zero, negative (if legal), duplicate,
-  non-ASCII, malformed, overlong, wrong unit, wrong sign.
-- **Sequence boundaries** - out-of-order arrival, duplicate delivery, retry after success, replay,
-  lost message, partial batch, restart midway, idempotence broken.
-- **State-machine boundaries** - every legal transition and every illegal transition; transition out
-  of a terminal state; concurrent transition of the same entity; teardown during an operation.
-- **Cross-module boundaries** - contract mismatch, version skew, missing field, extra field, stale
-  cache, write-read order, partial commit, timeout, cancellation, backpressure, error translated
-  into success.
-- **Concurrency** - two writers on the same entity, reentrancy, lost wakeup, reversed lock order, a
-  read between commit and cache refresh, an operation still in flight after hold.
-- **Failure injection** - every external call fails, failure after commit, malformed data returned,
-  hanging, succeeding twice; at every point assert the defined safe result.
-- **Resource lifecycle** - init -> use -> teardown -> restart; leaks, double release, stale handle,
-  orphan task, unreleased hold.
+## The gap layer
 
-## 4. Hollow test audit (for the test-construction type, audit the existing tests first)
-
-A test that a wrong implementation still passes is hollow, so audit the existing tests before you
-add another:
-
-- the assertion reads a declaration, a source string, a symbol count, or a table name;
-- the asserted value is filled on every path, so "executed" and "not executed" look the same;
-- the measuring instrument does not bracket the claimed behaviour (counter reset too early, wrong
-  seam);
-- two locals that cannot possibly affect each other are compared against each other;
-- one fixture is treated as `every` / `never` / `identical`;
-- the expected value is the test's own mock echo, a fixture constant, or a snapshot of the current
-  output;
-- the generator is shrunk until the claim becomes trivially true, or the observation is moved to a
-  test-only twin.
-
-**The fix** is to point the assertion at the production value the claim names, restore the full
-domain, add a negative control with a naive wrong implementation, and make the minimal input
-actually red. Prefer fixing that one in place rather than adding a second test, which would leave
-the hollow test behind.
-
-## 5. Cross-module checklist (both types use it)
-
-For every caller/callee or producer/consumer pair:
-
-- who owns each field and state, and who may change it;
-- what the caller assumes has been committed when the callee returns;
-- ordering and atomicity across the boundary;
-- visibility of lifecycle and teardown;
-- timeout, rejection, stale data, retry, cancellation, partial failure;
-- data format, unit and version compatibility;
-- concurrent interleavings and duplicate delivery;
-- the production call chain from entry point to the modified surface, with `file:line`.
-
-A claim on the boundary must quantify the states of both sides and be observed at the seam. If the
-observation falls only inside one of the sides, the boundary has not been modelled.
-
-## 6. Architecture review checklist (for the code-review type)
-
-For each `REQ-A`, constraint or judgement:
-
-- **Is the rule present**: does PRD §5 write down the intended structure (module boundaries,
-  dependency direction, public surface, layering, budget).
-  - For a `C`: does the corresponding check exist in the repo, and are its owned files not in
-    production code.
-  - For a `J`: does the clause name a scope, and does the clause name the observation that would
-    make the rule false.
-- **Does it bite**: for a `C`, is there a record of injecting one violation and confirming the check
-  goes red - a check that has never gone red has proven nothing. For a `J`, does the walk name the
-  code you read; a walk that names no code is a preference.
-- **Does the code comply**: dependency graph, import list, public surface, cycles, module size,
-  measured performance values, item by item against the declaration.
-- **Is a bypass left behind**: `allow` / `disable` silencing, hiding the violation in test files or
-  generated artifacts, taking a second path around the declared entry point.
-- **Is the mechanism merely a restatement**: a `C` check that copies the declaration without
-  measuring anything is documentation, and a `J` walk that restates the clause without naming
-  code is the same thing.
+A finding at this layer names a defect in the evidence set rather than in a test: a requirement with no test, a test named for a requirement it does not assert, an array with no `k`, a suite that exercises the class at one representative, a `VERIFY.md` verdict whose case is not in the tree. The `line` field points at the requirement or the test, and `test` may be `none`.

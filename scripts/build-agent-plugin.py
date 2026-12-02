@@ -30,16 +30,18 @@ IGNORE = {"__pycache__", ".DS_Store"}
 # colon in a skill name) and ships `skill` / `subagent` / `read` / `grep` where Hermes has `skill_view` /
 # `delegate_task` / `read_file` / `search_files`. A required rule must match at least once, so a rewrite
 # that stops applying fails the build instead of shipping a dsh skill that names a tool dsh does not have.
+# The Hermes tool names below are optional: the skills state context and outcomes rather than tool calls, so
+# a rule fires only where a reference still writes one out, and no skill has to name a tool to keep it alive.
 DSH_REWRITES = [
     # `skill_view("pdd:x", "references/y.md")`  ->  `skill("pdd-x")`, then read `references/y.md`
-    (re.compile(r'`skill_view\("pdd:([a-z-]+)", "([^"]+)"\)`'), r'`skill("pdd-\1")`, then read `\2`', True),
+    (re.compile(r'`skill_view\("pdd:([a-z-]+)", "([^"]+)"\)`'), r'`skill("pdd-\1")`, then read `\2`', False),
     # any remaining skill_view(...) form: dsh's tool is `skill`
     (re.compile(r"skill_view\("), "skill(", False),
-    (re.compile(r"`pdd:` prefix"), "`pdd-` prefix", True),
+    (re.compile(r"`pdd:` prefix"), "`pdd-` prefix", False),
     (re.compile(r"pdd:([a-z-]+)"), r"pdd-\1", True),
-    (re.compile(r"\bdelegate_task\b"), "subagent", True),
-    (re.compile(r"\bread_file\b"), "read", True),
-    (re.compile(r"\bsearch_files\b"), "grep", True),
+    (re.compile(r"\bdelegate_task\b"), "subagent", False),
+    (re.compile(r"\bread_file\b"), "read", False),
+    (re.compile(r"\bsearch_files\b"), "grep", False),
 ]
 # Hermes-only tool names: none may survive into the dsh mirror, whatever form they take.
 DSH_ABSENT = ("skill_view", "delegate_task", "execute_code", "read_file", "write_file", "search_files")
