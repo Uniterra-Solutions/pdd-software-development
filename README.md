@@ -18,9 +18,10 @@ was followed and the result was wrong, a gate passed something it should have ca
 success it did not achieve. The incident is not the deliverable: one abstract anti-pattern and one
 class of change to the process are.
 
-One `skills/` tree at the repo root is the only copy of the content. Five manifests point at it, so the same
-thirteen skills install into Hermes Agent, Muse, Claude Code, Codex and Grok Build — and into DeepSeek
-Harness (dsh), which names them `pdd-<skill>` because its registry accepts a kebab-case name only.
+One `skills/` tree at the repo root is the only copy of the content. Six manifests point at it, so the same
+thirteen skills install into Hermes Agent, Muse, Claude Code, Codex, Grok Build and Google Antigravity — and
+into DeepSeek Harness (dsh), which names them `pdd-<skill>` because its registry accepts a kebab-case name
+only.
 
 ## Install
 
@@ -127,7 +128,29 @@ marketplace index it browses is `.grok-plugin/marketplace.json`. It is also Clau
 `.claude-plugin/` manifests apply without modification. Plugins load disabled until they are trusted, and
 `--trust` grants that at install time; without it the install stops after showing what the plugin would add.
 
-### 6. DeepSeek Harness (dsh)
+### 6. Google Antigravity
+
+```bash
+agy plugin install https://github.com/Uniterra-Solutions/pdd-software-development
+agy plugin list
+# local checkout
+agy plugin install "$(pwd)"
+agy plugin validate --strict .
+```
+
+`.antigravity-plugin/plugin.json` is the native Antigravity manifest. It takes precedence over a root
+`plugin.json`, so it leaves the manifests every other harness reads untouched. The plugin root is the repo
+root, so the same `skills/` tree loads, addressed as `<plugin>:<skill>` (`pdd:plan`). The native components
+beside it are `rules/AGENTS.md` (loaded while the plugin is enabled), `agents/*.md` (the read-only
+`pdd-readonly-auditor` role), `mcp_config.json` (a read-only catalog of the bundled skills over stdio) and
+`hooks.json` (a `SessionStart` integrity check named `pdd-integrity` that writes its health record under
+`${PLUGIN_DATA}`, never beside the installed plugin). No secrets or API keys are required; `python3` is the
+only extra runtime the MCP server and hook need.
+
+A direct GitHub install needs an `agy` build that understands the `.antigravity-plugin/` manifest (1.5+);
+older builds should clone the repository and install the local directory path instead.
+
+### 7. DeepSeek Harness (dsh)
 
 ```bash
 dsh plugin --profile web add github:Uniterra-Solutions/pdd-software-development
@@ -191,6 +214,7 @@ stage B was skipped, and exits 0; set `DSH_BIN` to point it at a specific binary
 | Claude Code | `plugins/pdd/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Codex | `plugins/pdd/plugin.json` (Agent Plugins 1.0) | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Grok Build | `plugins/pdd/plugin.json`, or the `.claude-plugin/` equivalents | `.grok-plugin/marketplace.json` | `pdd:<skill>` |
+| Google Antigravity | `.antigravity-plugin/plugin.json` | — (plugin folder) | `<plugin>:<skill>` |
 | DeepSeek Harness | `package.json` (`dsh.bundle` → `dsh/cordis.patch.yml`) + `dsh/index.js` | — (pnpm profile bundles) | `pdd-<skill>` |
 
 Editing a `SKILL.md` means editing it once, under `skills/`, and running the sync script — the mirror under
@@ -370,13 +394,17 @@ the process accepts.
 
 - Any one of the hosts above. Hermes Agent needs plugin support (`hermes plugins doctor .` should pass);
   Claude Code, Codex, Grok Build and Muse install the package with the commands shown under **Install**;
-  DeepSeek Harness installs the repo root as a bundle with `dsh plugin add`. dsh is a developer preview whose
-  pre-release families move: this bundle declares `dsh.engines.dsh: >=0.1.5-rc.2` and was verified on
-  0.2.2-rc.5, and `npm view @deepseek-ai/dsh version` reports a stale `latest` — the current family is on the
-  `next` tag.
+  Google Antigravity installs the repo root as a plugin with `agy plugin install`; DeepSeek Harness installs
+  the repo root as a bundle with `dsh plugin add`. dsh is a developer preview whose pre-release families move:
+  this bundle declares `dsh.engines.dsh: >=0.1.5-rc.2` and was verified on 0.2.2-rc.5, and
+  `npm view @deepseek-ai/dsh version` reports a stale `latest` — the current family is on the `next` tag.
 - Node 22+ for `scripts/verify-dsh-install.mjs` only, and only its stage B needs `dsh` on PATH.
-- Python 3.10+ for `scripts/build-agent-plugin.py` only — the skills themselves have no third-party
-  dependencies, and installing the package never runs it.
+- Python 3.10+ for `scripts/build-agent-plugin.py` and `scripts/validate-antigravity.py`, and for the
+  Antigravity MCP server and SessionStart hook — the skills themselves have no third-party dependencies, and
+  installing the package never runs them.
+- `python3 scripts/validate-antigravity.py` is the offline gate for the Antigravity manifest, skills, agents,
+  rules, hooks and MCP config; when the CLI is available, `agy plugin validate --strict .` remains the
+  authority.
 - A gate is a command run in the turn (`git`, `grep`, `find`, `sed`) or a reading recorded in the report;
   the loader runs nothing. Two optional aids are the exception, and both are invoked by hand rather than by
   the loader: `skills/study/scripts/branch_map_rust.py` and `branch_map_ts.py` need
@@ -390,8 +418,23 @@ the process accepts.
 
 ```
 plugin.yaml                 Hermes manifest (name: pdd, version)
-__init__.py                 register(ctx) -> ctx.register_skill() per skill directory
+__init__.py                 thin Hermes adapter over core/skills.py: register(ctx) per skill directory
 package.json                dsh bundle manifest: dsh.bundle -> ./dsh/cordis.patch.yml, version stamped
+.antigravity-plugin/
+  plugin.json               native Antigravity manifest (takes precedence over a root plugin.json)
+rules/
+  AGENTS.md                 rules Antigravity loads while the plugin is enabled
+agents/
+  pdd-readonly-auditor.md   read-only auditor role (view_file, grep_search, run_command)
+mcp_config.json             read-only skill-catalog MCP server, launched with python3
+hooks.json                  SessionStart pdd-integrity hook (health record under ${PLUGIN_DATA})
+core/                       host-neutral shared code
+  skills.py                 skill discovery + frontmatter parsing
+  build.py                  mirror/version logic behind scripts/build-agent-plugin.py
+  antigravity.py            offline Antigravity surface validator
+  mcp_server.py             dependency-free stdio MCP catalog
+  hooks.py                  SessionStart integrity check
+  dsh_provider.mjs          dsh provider implementation
 skills/                     the only copy of the content, one directory per skill
   brainstorm/               SKILL.md + references/
   visualize/                SKILL.md + references/
@@ -417,10 +460,12 @@ plugins/pdd/                the portable package every other host installs
   README.md                 package description shown by marketplaces
 dsh/
   cordis.patch.yml          the one loader row the bundle inserts (id: pdd-skills)
-  index.js                  the skill provider: registers pdd-<name> on ctx.skills at rank 600
+  index.js                  thin dsh adapter over core/dsh_provider.mjs: pdd-<name> at rank 600
 dsh-skills/                 generated copy of skills/ for dsh — pdd-<name> addresses, dsh tool names
 scripts/
-  build-agent-plugin.py     mirror skills/ into plugins/pdd/ and dsh-skills/, stamp versions, --check mode
+  build-agent-plugin.py     thin adapter over core/build.py: mirror, stamp versions, --check mode
+  validate-antigravity.py   offline check of the Antigravity manifest and components
+  antigravity_session_start.py  SessionStart adapter over core/hooks.py
   verify-dsh-install.mjs    stage A provider check, stage B live dsh catalog over the skills/list RPC
 DESIGN.md                   the full argument
 docs/                       retro reports and the anti-pattern index
@@ -430,9 +475,9 @@ docs/                       retro reports and the anti-pattern index
 
 `plugin.yaml` version tracks the skill set as a whole and is the single source of truth: the sync script
 stamps it into `plugins/pdd/plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`,
-`.muse-plugin/plugin.json` and `package.json`, and `--check` fails when one drifts. Each `SKILL.md` carries its
-own version in frontmatter; they move independently when a single skill changes, and `plugin.yaml` moves when
-the set does.
+`.muse-plugin/plugin.json`, `.antigravity-plugin/plugin.json` and `package.json`, and `--check` fails when one
+drifts. Each `SKILL.md` carries its own version in frontmatter; they move independently when a single skill
+changes, and `plugin.yaml` moves when the set does.
 
 ## Licence
 

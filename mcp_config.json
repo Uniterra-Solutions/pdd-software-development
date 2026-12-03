@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "catalog": {
+      "command": "python3",
+      "args": ["${PLUGIN_ROOT}/core/mcp_server.py"],
+      "env": {
+        "PLUGIN_ROOT": "${PLUGIN_ROOT}",
+        "PLUGIN_DATA": "${PLUGIN_DATA}",
+        "SKILLS_DIR": "${PLUGIN_ROOT}/skills"
+      }
+    }
+  }
+}

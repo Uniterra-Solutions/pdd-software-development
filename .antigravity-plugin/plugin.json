@@ -1,0 +1,29 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "pdd",
+  "displayName": "PDD — Proposition-Driven Development",
+  "version": "3.1.0",
+  "description": "Proposition-Driven Development: thirteen skills that turn an idea into a falsifiable plan, verify each requirement against the code, and review whether the tests establish it.",
+  "suggestedPrompts": [
+    "Plan this change with pdd:plan and write the PRD before any code",
+    "Verify every requirement in the PRD against the code with pdd:verify",
+    "Review whether the tests actually establish the requirements with pdd:review"
+  ],
+  "author": {
+    "name": "Uniterra Solutions Ltd.",
+    "url": "https://github.com/Uniterra-Solutions"
+  },
+  "homepage": "https://github.com/Uniterra-Solutions/pdd-software-development",
+  "repository": "https://github.com/Uniterra-Solutions/pdd-software-development",
+  "license": "MIT",
+  "keywords": [
+    "pdd",
+    "prd",
+    "planning",
+    "decomposition",
+    "verification",
+    "code-review",
+    "agents-md",
+    "spec-driven-development"
+  ]
+}

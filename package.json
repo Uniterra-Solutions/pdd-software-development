@@ -10,6 +10,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "core/",
     "dsh/",
     "dsh-skills/",
     "skills/",
@@ -27,7 +28,8 @@
     }
   },
   "scripts": {
-    "check": "python3 scripts/build-agent-plugin.py --check"
+    "check": "python3 scripts/build-agent-plugin.py --check",
+    "validate:antigravity": "python3 scripts/validate-antigravity.py"
   },
   "keywords": [
     "dsh",
