@@ -45,6 +45,26 @@ ALLOWED_MANIFEST_KEYS = {
     "source_path",
 }
 ALLOWED_AUTHOR_KEYS = {"name", "email", "url"}
+# Current Antigravity tool vocabulary. Retired names (`view_file`, `write_to_file`,
+# `replace_file_content`) are not rewritten by the host and can hang a subagent.
+ALLOWED_AGENT_TOOLS = {
+    "read_file",
+    "write_file",
+    "edit_file",
+    "run_command",
+    "search_web",
+    "manage_task",
+    "schedule",
+    "call_mcp_tool",
+    "list_resources",
+    "read_resource",
+    "invoke_subagent",
+    "define_subagent",
+    "send_message",
+    "manage_subagents",
+    "ask_question",
+    "generate_image",
+}
 ALLOWED_AGENT_KEYS = {
     "name",
     "description",
@@ -191,8 +211,17 @@ def validate_agents(root: Path, problems: list[str]) -> None:
             problems.append(f"{relative}: frontmatter has no description")
         if not body.strip():
             problems.append(f"{relative}: system prompt body is empty")
-        if "tools" in frontmatter and not _inline_list(frontmatter["tools"]):
-            problems.append(f"{relative}: tools must be a non-empty list when present")
+        if "tools" in frontmatter:
+            tools = _inline_list(frontmatter["tools"])
+            if not tools:
+                problems.append(f"{relative}: tools must be a non-empty list when present")
+            for tool in tools:
+                if tool.startswith(("mcp_", "browser_")):
+                    continue
+                if tool not in ALLOWED_AGENT_TOOLS:
+                    problems.append(
+                        f"{relative}: unknown or retired Antigravity tool '{tool}'"
+                    )
         for key in ("mainAgent", "subagent"):
             if key in frontmatter and frontmatter[key].strip().lower() not in {"true", "false"}:
                 problems.append(f"{relative}: {key} must be true or false")

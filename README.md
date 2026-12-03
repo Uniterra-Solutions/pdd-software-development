@@ -150,6 +150,13 @@ only extra runtime the MCP server and hook need.
 A direct GitHub install needs an `agy` build that understands the `.antigravity-plugin/` manifest (1.5+);
 older builds should clone the repository and install the local directory path instead.
 
+In the Antigravity App, open **Customizations → Installed → + Install from URL** and enter the absolute path
+to a local clone (the App and older `agy` builds accept a local directory more reliably than a GitHub URL).
+If the plugin does not appear, place the clone at `~/.gemini/config/plugins/pdd` (global) or
+`.agents/plugins/pdd` (workspace), restart the App, and enable it under **Installed**. The MCP server and
+`SessionStart` hook run `python3`; the App must see a Python 3.10+ executable on its `PATH`. If install
+fails, run `agy plugin validate .` (not `--strict`) and share the printed error.
+
 ### 7. DeepSeek Harness (dsh)
 
 ```bash
@@ -425,7 +432,7 @@ package.json                dsh bundle manifest: dsh.bundle -> ./dsh/cordis.patc
 rules/
   AGENTS.md                 rules Antigravity loads while the plugin is enabled
 agents/
-  pdd-readonly-auditor.md   read-only auditor role (view_file, grep_search, run_command)
+  pdd-readonly-auditor.md   read-only auditor role (read_file, run_command)
 mcp_config.json             read-only skill-catalog MCP server, launched with python3
 hooks.json                  SessionStart pdd-integrity hook (health record under ${PLUGIN_DATA})
 core/                       host-neutral shared code
