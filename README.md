@@ -425,7 +425,7 @@ package.json                dsh bundle manifest: dsh.bundle -> ./dsh/cordis.patc
 rules/
   AGENTS.md                 rules Antigravity loads while the plugin is enabled
 agents/
-  pdd-readonly-auditor.md   read-only auditor role (view_file, grep_search, run_command)
+  pdd-readonly-auditor.md   read-only auditor role (read_file, run_command)
 mcp_config.json             read-only skill-catalog MCP server, launched with python3
 hooks.json                  SessionStart pdd-integrity hook (health record under ${PLUGIN_DATA})
 core/                       host-neutral shared code
