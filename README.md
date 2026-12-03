@@ -140,7 +140,7 @@ agy plugin validate --strict .
 
 `.antigravity-plugin/plugin.json` is the native Antigravity manifest. It takes precedence over a root
 `plugin.json`, so it leaves the manifests every other harness reads untouched. The plugin root is the repo
-root, so the same `skills/` tree loads, addressed as `<plugin>:<skill>` (`pdd:plan`). The native components
+root, so the same `skills/` tree loads, addressed as `pdd:<skill>` (`pdd:plan`). The native components
 beside it are `rules/AGENTS.md` (loaded while the plugin is enabled), `agents/*.md` (the read-only
 `pdd-readonly-auditor` role), `mcp_config.json` (a read-only catalog of the bundled skills over stdio) and
 `hooks.json` (a `SessionStart` integrity check named `pdd-integrity` that writes its health record under
@@ -214,7 +214,7 @@ stage B was skipped, and exits 0; set `DSH_BIN` to point it at a specific binary
 | Claude Code | `plugins/pdd/.claude-plugin/plugin.json` | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Codex | `plugins/pdd/plugin.json` (Agent Plugins 1.0) | `.claude-plugin/marketplace.json` | `pdd:<skill>` |
 | Grok Build | `plugins/pdd/plugin.json`, or the `.claude-plugin/` equivalents | `.grok-plugin/marketplace.json` | `pdd:<skill>` |
-| Google Antigravity | `.antigravity-plugin/plugin.json` | — (plugin folder) | `<plugin>:<skill>` |
+| Google Antigravity | `.antigravity-plugin/plugin.json` | — (plugin folder) | `pdd:<skill>` |
 | DeepSeek Harness | `package.json` (`dsh.bundle` → `dsh/cordis.patch.yml`) + `dsh/index.js` | — (pnpm profile bundles) | `pdd-<skill>` |
 
 Editing a `SKILL.md` means editing it once, under `skills/`, and running the sync script — the mirror under
