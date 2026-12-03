@@ -1,0 +1,11 @@
+{
+  "pdd-integrity": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./scripts/antigravity_session_start.py",
+        "timeout": 20
+      }
+    ]
+  }
+}
