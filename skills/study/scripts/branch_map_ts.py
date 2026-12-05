@@ -1,31 +1,27 @@
 #!/usr/bin/env python3
-"""TypeScript branch map for pdd:study — the same table as the Rust front end.
+"""The TypeScript front end of the branch map: the same rows as the Rust side, for a pnpm package.
 
-Same row schema, same closure vocabulary, same purity rule, same limits
-discipline as `branch_map_rust.py`; only the grammar walking differs. A study
-subagent that was given a pnpm package and one that was given a cargo member
-hand their main agent tables of the same shape.
+Resolves a unit (a directory, a ``--member`` against ``package.json`` ``workspaces`` or
+``pnpm-workspace.yaml``, or a ``--select`` glob), parses it with tree-sitter, and prints
+decision sites and state bearers in the shared row schema.
 
-    python3 branch_map_ts.py packages/uniterra-desktop/src
-    python3 branch_map_ts.py --member uniterra-desktop --select 'src/**/*.ts'
-    python3 branch_map_ts.py --member uniterra-provider --json
+Why it exists: TypeScript's decisions are not all written as ``if`` — ``?.``, ``??``,
+``&&``/``||`` are decision sites too — and its closed state set is a type-level union
+that is erased at runtime. Those two facts are why this front end exists rather than a
+``--lang ts`` flag on the Rust one: the grammar walk, and what counts as a decision, differ.
 
-Selection: `--member NAME` resolves NAME against the nearest `package.json`
-`workspaces` list, or `pnpm-workspace.yaml` `packages:` when that is what the
-repository uses. `--select GLOB` narrows inside the unit — that is how a package
-root is addressed.
+How it works: ``workspace_members`` reads the nearest ``package.json`` ``workspaces``,
+falling back to ``pnpm-workspace.yaml``; ``EXT`` fixes the extensions walked. Rows go to
+``_branchmap`` for the schema, the purity class and the limits block. What the language
+takes away is stated in the table's limits: a union erases at runtime, so ``closed``
+means "closed if every writer respects the type", and decorators, ``proxy`` and ``x[k]()``
+dispatch hide decisions that are counted but never resolved.
+Exit codes: 0 ok, 2 a dependency is missing, 3 the unit was not found, 4 parse errors.
 
-What TypeScript adds to the Rust picture, and what it takes away:
-  + a union of string literals is a *closed* state set at the type level, the
-    closest thing either language has to an enumerable state
-  − that set is erased at runtime; nothing stops `as Status` from producing a
-    value outside it, so `closed` here means "closed if every writer respects
-    the type", which the compiler checks only where types survive
-  + optional chaining (`?.`), `??`, `&&`/`||` are decision sites with no `if`
-  − decorators, `proxy`, and `x[k]()` dispatch hide decisions; `unresolved
-    dispatch` and `any` are counted under `# limits`, never resolved
-
-Exit: 0 ok · 2 dependency missing · 3 unit not found · 4 parse errors.
+Why not the obvious alternative: flattening both languages into one walker would report
+``a?.b`` as an ordinary field read and lose the most common decision site in a pnpm repo;
+the cost is a second front end that must be kept in step with the schema, and the row
+schema living in one module is what keeps that cost from becoming drift.
 """
 
 from __future__ import annotations
