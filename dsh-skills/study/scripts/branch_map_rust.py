@@ -1,36 +1,29 @@
 #!/usr/bin/env python3
-"""Rust branch map for pdd-study — mechanical facts about decisions and state.
+"""The Rust front end of the branch map: a cargo member's decision sites and state bearers, in the shared row schema.
 
-Reads a cargo workspace member (or a package root inside one) and prints, for
-every decision site, the predicate it evaluates, where each symbol in that
-predicate comes from, and what the branch does; plus every state bearer the
-unit declares and how complete its state list is.
+Resolves a unit (a directory, a ``--member`` name against the nearest ``Cargo.toml``
+members list, or a ``--select`` glob inside one), parses it with tree-sitter, and prints
+every decision site as a row and every state bearer it declares as a carrier row.
 
-What this script is for: the model does not read the member to find out *which*
-conditional it is looking at — it reads this table and decides *which of these
-sites the caller can observe*, and names the behaviour. The table is the raw
-material, never the answer.
+Why it exists: a study subagent must find a member's observable decisions without
+reading the member, and Rust's shapes (``match`` arms, ``?``, guards, ``#[cfg]``) are not
+the ones the TypeScript front end walks. It supplies grammar-specific walking and the
+``#[cfg(test)]`` skip rule, then hands rows to ``_branchmap`` for the schema, the purity
+class and the limits block — so the table is the same shape whichever language produced
+it.
 
-    python3 branch_map_rust.py crates/api/src/server
-    python3 branch_map_rust.py --member crates/api --select 'src/server/*.rs'
-    python3 branch_map_rust.py --member fissura-core --json
+How it works: ``workspace_members`` walks upward for the nearest ``Cargo.toml``;
+``SKIP_MOD_ATTRS`` keeps test modules out of the table unless ``--include-tests``;
+``EXT`` fixes the extensions walked. Macro bodies are not expanded, ``dyn``/generic
+calls are counted rather than resolved, and ``#[cfg(feature)]`` arms are read as written
+— all three appear under ``# limits`` on every run rather than being absorbed silently.
+Exit codes: 0 ok, 2 a dependency is missing, 3 the unit was not found, 4 parse errors.
 
-Selection: `<unit-path>` is any directory. `--member NAME` resolves NAME against
-the nearest Cargo.toml `members` list (walking up from --root or the cwd), so
-`--member fissura-core` finds `crates/fissura-core`. `--select GLOB` narrows
-inside the unit, which is how a package root is addressed.
-
-Known limits, printed with every run (`# limits`), never silently absorbed:
-  macros      macro bodies are not expanded, so a decision written inside
-              `macro_rules!` or a derives-generated branch is invisible here
-  dyn/impl    calls through `dyn Trait` or a generic bound have no target in
-              this file; they are counted, not resolved
-  cfg         `#[cfg(feature = ...)]` alternatives are read as written; the
-              build matrix is not consulted, so mutually exclusive arms appear
-              side by side
-  cfg(test)   test modules are skipped unless --include-tests
-
-Exit: 0 ok · 2 dependency missing · 3 unit not found · 4 parse errors.
+Why not the obvious alternative: reading the member instead of mapping it was the shape
+before this script, and a model that reads one member costs context and then describes
+only the paths it happened to open. The mapping costs a tree-sitter dependency and
+covers strictly less than a full read — macros and dynamic dispatch are invisible — which
+is why the limits are printed with the facts instead of being left for the reader to guess.
 """
 
 from __future__ import annotations

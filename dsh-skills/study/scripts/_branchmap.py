@@ -1,43 +1,28 @@
 #!/usr/bin/env python3
-"""Shared engine for the two branch-map front ends (Rust, TypeScript).
+"""The shared engine behind the Rust and TypeScript branch maps: one row schema, one closure vocabulary, one purity rule.
 
-The point of this module is that both languages emit **the same row schema and
-the same closure vocabulary**, so a study subagent reads one table shape no
-matter which member it was given. `branch_map_rust.py` and `branch_map_ts.py`
-only supply grammar-specific walking; everything below is language-neutral.
+Both front ends import this module and differ only in grammar walking, so a study
+subagent reads one table shape whichever member it was handed. It emits rows (``carrier``
+and ``branch``) as facts with their provenance, and never decides meaning.
 
-What a row is:
+Why it exists: the two language front ends must not drift, and the definition of
+``purity`` is the load-bearing field — a pure predicate reads only parameters and locals
+the function assigned, so "what input triggers this" is a question the table can answer;
+an impure one reads state someone else owns, and reporting it as input-determined is the
+failure mode this module exists to prevent. A per-life script would re-implement that
+rule with a different answer each time.
 
-  carrier  — a state bearer declared in the unit: an enum, a struct, a type
-             alias, a boolean/Option/numeric parameter. Its `closure` says how
-             complete the state list is:
-               closed        the language or the declaration closes the set
-                             (bool, Rust enum without #[non_exhaustive],
-                             TS union of string literals)
-               declared      someone wrote these values down, nothing enforces
-                             that they are all of them (const blocks, TS enum)
-               open          the legal set is not in this source (string, any)
-               partitioned   not enumerable; the state is an interval boundary
-                             (numeric compared against thresholds)
-               product       a record: the state is the product of its fields
-               registered    the legal set is the set of implementations the
-                             unit registers (trait objects, interfaces)
-  branch   — a decision site: the predicate, what it reads and where those
-             reads come from, and what the branch does (returns, writes, calls).
+How it works: ``classify_identifier`` resolves each name in a predicate against ``param``,
+``local``, ``self``, ``external``, ``callee`` or ``unknown`` using the language's
+pure-call allowlist (``RUST_PURE_CALLS`` / ``TS_PURE_CALLS``) and the JS globals set;
+``closure_for_type`` maps a declared state bearer onto one of six closure values;
+``emit`` prints the schema and the ``# limits`` block. A misparse exits 4 rather than
+skipping the unit, because a silently skipped gate reads as a passing one.
 
-`purity` is the load-bearing field. A pure predicate reads only parameters and
-locals that the function itself assigned; its trigger is a statement about the
-input. An impure predicate reads state owned by someone else — a field of self,
-a config value, the clock, another module's function — and then "what input
-triggers this" is not a question this file can answer. Reporting an impure
-branch as if its trigger were input-determined is the failure mode this script
-exists to prevent, so the field is never inferred away.
-
-Neither script decides meaning. They emit facts with their provenance and their
-limits; the model disposes of them.
-
-Exit codes: 0 ok · 2 dependency missing · 3 unit not found · 4 parse errors
-(a misparse is a broken gate, never a skipped one).
+Why not the obvious alternative: one script per language was the first shape and it
+measured the same member two ways; the shared engine costs an extra import and a
+grammar-agnostic intermediate form, and removes the class of defect where the two
+tables disagree about the same concept.
 """
 
 from __future__ import annotations

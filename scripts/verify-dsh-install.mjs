@@ -1,15 +1,30 @@
 /**
- * Live verification for the DeepSeek Harness install.
+ * Two-stage proof that the thirteen skills reach a model rather than merely installing.
  *
- * Stage A needs nothing but Node: it imports the bundle's provider (dsh/index.js) and checks what it would
- * hand the host — thirteen `pdd-<name>` candidates, every body complete and free of a Hermes-only tool name.
- * Stage B needs the `dsh` CLI on PATH (override with DSH_BIN): it links this checkout into a throwaway
- * profile in a THROWAWAY DSH_HOME (never ~/.dsh), boots the real web app, and reads the Session skill
- * catalog over the same authenticated RPC the desktop app uses. The catalog is the claim that matters: a
- * bundle that installs without reaching the model has not installed anything.
+ * Stage A needs nothing but Node: it imports the bundle's provider (dsh/index.js) and
+ * checks what it would hand the host — thirteen `pdd-<name>` candidates, every body
+ * complete and free of a Hermes-only tool name. Stage B needs the `dsh` CLI: it links
+ * this checkout into a throwaway profile under a THROWAWAY DSH_HOME (never ~/.dsh),
+ * boots the real web app, and reads the Session skill catalog over the same
+ * authenticated RPC the desktop app uses.
  *
- * Usage: node scripts/verify-dsh-install.mjs [--keep]
+ * Why it exists: an install can succeed and still register nothing, and the catalog is
+ * the only claim that matters — a bundle that installs without reaching the model has
+ * not installed anything. The throwaway home is deliberate: a check that touches the
+ * developer's own profile proves the developer's machine, not the package.
+ *
+ * How it works: `checkProvider()` compares `provider.list()` against the directories in
+ * `skills/` and reads every body back through `provider.get()`; the Stage B path spawns
+ * `dsh` with `DSH_HOME` pointed at a temp directory and waits a bounded time for the
+ * catalog RPC. Failures accumulate in `problems` and are printed before a non-zero exit,
+ * so one run reports every defect rather than the first.
+ *
+ * Why not the obvious alternative: reading the files on disk was the first shape and it
+ * passes when the bundle is broken, because the files are not what the host sees. The
+ * cost is a stage that needs `dsh` installed and a real boot; Stage A stays runnable
+ * without it so the faster half of the proof is never blocked on the slower half.
  */
+
 import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, existsSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

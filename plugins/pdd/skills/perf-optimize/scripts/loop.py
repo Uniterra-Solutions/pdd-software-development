@@ -1,13 +1,32 @@
 #!/usr/bin/env python3
-"""Measurement plumbing for a closed optimization loop. Stdlib only.
+"""The closed optimization loop's measuring instrument: run, compare, remember, and gate.
 
-Subcommands, each printing exactly one JSON object on stdout:
-  run     time a command N times, drop warmup, emit a record
-  cmp     compare two records; refuse to call a win that is inside noise
-  ledger  append / read / best  (append-only jsonl, the loop's only memory)
-  gate    run the invariant suite, then the negative control (a mutation
-          that MUST turn it red). A green negative control voids the loop.
+Subcommands, each printing exactly one JSON object on stdout: ``run`` times a command
+N times with a warmup and emits a record (median, p10/p90, cv); ``cmp`` compares two
+records and refuses to name a win that is inside noise; ``ledger`` keeps the loop's
+only memory as an append-only jsonl; ``gate`` runs the invariant suite and then the
+negative control, a deliberate mutation that MUST turn it red.
+
+Why it exists: an unattended loop reports only what a script can check, so the
+comparison has to be a written record rather than a reading of two runs. ``gate`` is
+the load-bearing part — a green negative control voids every measurement that
+follows, which is why it runs before the first edit rather than after the last.
+
+How it works: every command exits 2 with ``{"ok": false}`` instead of raising, so the
+calling agent reads a verdict rather than a traceback. ``cmp`` calls a win only when
+the speedup clears ``--threshold`` and either the p10-p90 ranges do not overlap or the
+speedup clears 1.5x outright; a record whose own cv exceeds ``--max-cv`` is
+``unstable``, never rounded to a win or a no-win. ``ledger`` is append-only and the
+``streak`` action derives the stop rule from it, so the budget outlives any single
+agent's memory. It knows nothing about any particular project: the command, the
+threshold and the test are all arguments.
+
+Why not the obvious alternative: comparing two runs in prose was the first shape and
+it cannot be falsified — an agent that reports "faster" gives no number to reject, and
+a noisy machine makes every claim true. ``references/false-wins.md`` catalogues the
+failure shapes that made a written record necessary.
 """
+
 import argparse, json, os, shlex, statistics as st, subprocess, sys, time, pathlib
 
 def _die(msg, extra=None):
